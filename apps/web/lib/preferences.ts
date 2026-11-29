@@ -3,11 +3,13 @@
 export interface Preferences {
   dotBackground: boolean; // Magic UI dot pattern behind the columns
   compactCards: boolean; // tighter card padding, smaller gaps
+  cardTilt: boolean; // cards lean into sideways movement while dragged
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
   dotBackground: false,
   compactCards: false,
+  cardTilt: true,
 };
 
 const KEY = "huddle:preferences";
@@ -34,6 +36,7 @@ export function parsePreferences(raw: string | null): Preferences {
         typeof v.dotBackground === "boolean" ? v.dotBackground : DEFAULT_PREFERENCES.dotBackground,
       compactCards:
         typeof v.compactCards === "boolean" ? v.compactCards : DEFAULT_PREFERENCES.compactCards,
+      cardTilt: typeof v.cardTilt === "boolean" ? v.cardTilt : DEFAULT_PREFERENCES.cardTilt,
     };
   } catch {
     return DEFAULT_PREFERENCES;

@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { useDragDropMonitor } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { usePreferences } from "@/hooks/use-preferences";
 import { CardMenu } from "@/components/board/card-menu";
 
 const MAX_TILT = 8; // degrees
@@ -48,6 +49,9 @@ export function SortableCard({
   });
 
   const reduceMotion = useReducedMotion();
+  const { cardTilt } = usePreferences();
+  const tilt = cardTilt && !reduceMotion;
+
   const swingTarget = useMotionValue(0);
   const swing = useSpring(swingTarget, { stiffness: 260, damping: 18, mass: 0.6 });
 
@@ -59,7 +63,7 @@ export function SortableCard({
   // this movement helps in creating swing motion when moved
   useDragDropMonitor({
     onDragMove(event) {
-      if (reduceMotion || event.operation.source?.id !== card.id) return; // only the held card
+      if (!tilt || event.operation.source?.id !== card.id) return; // only the held card
 
       const x = event.operation.position.current.x;
       const t = performance.now();

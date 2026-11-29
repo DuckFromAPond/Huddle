@@ -38,7 +38,7 @@ export function BoardViewMenu() {
         </DropdownMenuTrigger>
       </DockTip>
 
-      <DropdownMenuContent side="top" align="start" sideOffset={10} className="w-40">
+      <DropdownMenuContent side="top" align="start" sideOffset={10} className="w-48">
         <DropdownMenuGroup>
           <DropdownMenuLabel>View</DropdownMenuLabel>
           <DropdownMenuCheckboxItem
@@ -48,12 +48,21 @@ export function BoardViewMenu() {
           >
             Dot background
           </DropdownMenuCheckboxItem>
+
           <DropdownMenuCheckboxItem
             checked={prefs.compactCards}
             onCheckedChange={(v) => setPreference("compactCards", v)}
             className={"cursor-pointer"}
           >
             Compact cards
+          </DropdownMenuCheckboxItem>
+
+          <DropdownMenuCheckboxItem
+            checked={prefs.cardTilt}
+            onCheckedChange={(v) => setPreference("cardTilt", v)}
+            className="cursor-pointer"
+          >
+            Tilt while dragging
           </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
