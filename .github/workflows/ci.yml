@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
 permissions:
@@ -15,6 +16,7 @@ concurrency:
 jobs:
   lint-typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: apps/web
