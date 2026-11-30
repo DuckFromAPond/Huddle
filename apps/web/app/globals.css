@@ -180,11 +180,3 @@
   }
   /* No global h1/h2/p styles: text styles come from components/ui/typography.tsx */
 }
-
-/* testing on dropdown popout */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 200ms;
-  /* https://easings.co/ testing easeInOutSine */
-  animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
-}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { SettingsProvider } from "@/components/settings/settings-dialog";
@@ -9,9 +9,15 @@ const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: [
 const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+};
+
 export const metadata: Metadata = {
   title: "Huddle",
-  description: "End-to-end encrypted boards that work offline.",
+  description:
+    "Local-first kanban boards that work offline, with end-to-end encrypted sharing on the way.",
+  other: { "text-scale": "scale" },
 };
 
 export default function RootLayout({

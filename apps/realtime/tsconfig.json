@@ -6,7 +6,12 @@
 
     "strict": true,
     "noEmit": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+
+    "paths": {
+      "@/*": ["./*"]
+    }
   },
-  "include": ["src", "test"]
+  "include": ["src/**/*.ts", "tests/*.ts"],
+  "exclude": ["node_modules"]
 }
