@@ -33,6 +33,11 @@ export function cardsMap(doc: Y.Doc): Y.Map<Y.Map<unknown>> {
   return doc.getMap("cards") as Y.Map<Y.Map<unknown>>;
 }
 
+function cardEntry(doc: Y.Doc, id: string): Y.Map<unknown> | undefined {
+  const card = cardsMap(doc).get(id);
+  return card instanceof Y.Map ? card : undefined;
+}
+
 /** Plain string comparison for defining order.
  * Fractional-index keys must NOT use localeCompare. */
 function compareStrings(a: string, b: string): number {
@@ -48,15 +53,15 @@ function compareCards(a: Card, b: Card): number {
 
 function readCard(doc: Y.Doc, id: string, card: Y.Map<unknown>): Card {
   const description = card.get("description");
-  const status = card.get("status"); // ← keep this: read the raw value first
+  const status = card.get("status");
   const title = card.get("title");
   const priority = card.get("priority");
 
   return {
     id,
-    title: typeof title === "string" ? title : "",
+    title: typeof title === "string" ? title.slice(0, MAX_TITLE_LENGTH) : "",
     description: description instanceof Y.Text ? description.toString() : "",
-    // unknown column (bad data from a peer, or later: a deleted column) → show it in the first one
+    // unknown column (bad data from a peer or a deleted column) -> show it in the first one
     status: isColumn(doc, status) ? status : getColumns(doc)[0].id,
     priority: isPriority(priority) ? priority : "none",
     order: String(card.get("order") ?? ""),
@@ -67,6 +72,8 @@ function readCard(doc: Y.Doc, id: string, card: Y.Map<unknown>): Card {
 export function getCards(doc: Y.Doc, status?: ColumnId): Card[] {
   const cards: Card[] = [];
   cardsMap(doc).forEach((card, id) => {
+    if (!(card instanceof Y.Map)) return; // if a peer wrote something that isn't a card, skip it
+
     const c = readCard(doc, id, card);
 
     if (!status || c.status === status) {
@@ -77,8 +84,8 @@ export function getCards(doc: Y.Doc, status?: ColumnId): Card[] {
 }
 
 export function getCard(doc: Y.Doc, id: string): Card | undefined {
-  const card = cardsMap(doc).get(id);
-  return card ? readCard(doc, id, card) : undefined;
+  const card = cardEntry(doc, id);
+  return card instanceof Y.Map ? readCard(doc, id, card) : undefined;
 }
 
 export function createCard(
@@ -107,7 +114,7 @@ export function createCard(
 }
 
 export function setPriority(doc: Y.Doc, id: string, priority: Priority, by: Author): boolean {
-  const card = cardsMap(doc).get(id);
+  const card = cardEntry(doc, id);
   if (!card) return false;
 
   const current = card.get("priority");
@@ -122,7 +129,7 @@ export function setPriority(doc: Y.Doc, id: string, priority: Priority, by: Auth
 }
 
 export function setTitle(doc: Y.Doc, id: string, title: string, by: Author): boolean {
-  const card = cardsMap(doc).get(id);
+  const card = cardEntry(doc, id);
   if (!card) return false;
 
   const clean = title.trim().slice(0, MAX_TITLE_LENGTH);
@@ -142,7 +149,7 @@ export function setTitle(doc: Y.Doc, id: string, title: string, by: Author): boo
 
 /** The live Y.Text, for editor bindings and tests. */
 export function getDescription(doc: Y.Doc, id: string): Y.Text | undefined {
-  const text = cardsMap(doc).get(id)?.get("description");
+  const text = cardEntry(doc, id)?.get("description");
   return text instanceof Y.Text ? text : undefined;
 }
 
@@ -169,7 +176,7 @@ export function dropCard(
   // helper for fetching the order value of a given id from the doc
   const orderOf = (id: string | undefined): string | null => {
     if (!id) return null;
-    const order = cardsMap(doc).get(id)?.get("order");
+    const order = cardEntry(doc, id)?.get("order");
     return isValidKey(order) ? order : null;
   };
 
@@ -251,7 +258,7 @@ export function moveCard(
   order: string,
   by: Author,
 ): boolean {
-  const card = cardsMap(doc).get(id);
+  const card = cardEntry(doc, id);
   if (!card) return false;
 
   const from = card.get("status");

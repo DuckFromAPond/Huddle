@@ -96,7 +96,7 @@ export function setProjectTitle(doc: Y.Doc, title: string): boolean {
   if (!clean) return false; // keep the old name rather than going blank
 
   const meta = metaMap(doc);
-  if (meta.get("title") !== clean) meta.set("title", clean); // unchanged → no write, no "edited" bump
+  if (meta.get("title") !== clean) meta.set("title", clean); // unchanged -> no write, no "edited" bump
   return true;
 }
 

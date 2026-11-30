@@ -264,7 +264,7 @@ describe("export and import", () => {
     expect(cards.every((c) => c.status === "todo")).toBe(true); // unknown status falls back
     expect(listProjects()[0]!.title).toBe("Imported project"); // blank title replaced
 
-    // The real test of "never trust the keys": later ordering still works.
+    // test for "never trust the keys", later ordering still works.
     expect(() => orderForIndex(project.doc, "todo", 1)).not.toThrow();
     expect(() => createCard(project.doc, { status: "todo", title: "later" }, ada)).not.toThrow();
     await project.close();

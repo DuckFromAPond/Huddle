@@ -83,7 +83,7 @@ export function HoverGroup({
 
     current.current = item;
     placed.current = rectOf(item, group);
-    setSlide(visible); // already showing → slide; coming from outside → jump
+    setSlide(visible); // already showing -> slide; coming from outside -> jump
     setRect(placed.current);
     setVisible(true);
   }

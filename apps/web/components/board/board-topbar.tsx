@@ -20,7 +20,7 @@ function ProjectTitle() {
   if (!canEdit) return <span className={style}>{title}</span>;
 
   function finish(value?: string) {
-    if (value !== undefined) setProjectTitle(doc, value); // empty → ignored, old name stays
+    if (value !== undefined) setProjectTitle(doc, value); // empty -> ignored, old name stays
     setEditing(false);
     requestAnimationFrame(() => buttonRef.current?.focus());
   }

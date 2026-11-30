@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import type * as Y from "yjs";
+import * as Y from "yjs";
 import { activityFromLog, type CardEvent } from "@/lib/doc/activity";
 
 const EMPTY: CardEvent[] = [];
@@ -10,7 +10,8 @@ const EMPTY: CardEvent[] = [];
 const cache = new WeakMap<Y.Array<CardEvent>, CardEvent[]>();
 
 export function useCardActivity(card?: Y.Map<unknown>): CardEvent[] {
-  const log = card?.get("activity") as Y.Array<CardEvent> | undefined;
+  const raw = card?.get("activity");
+  const log = raw instanceof Y.Array ? (raw as Y.Array<CardEvent>) : undefined;
 
   // reacts on change
   const subscribe = useCallback(

@@ -9,7 +9,7 @@ export function ThemeToggle() {
 
   function toggle() {
     const target = resolvedTheme === "dark" ? "light" : "dark"; // opposite of what's on screen
-    changeTheme(target === systemTheme ? "system" : target, setTheme, systemTheme); // matches the OS → follow the OS
+    changeTheme(target === systemTheme ? "system" : target, setTheme, systemTheme); // matches the OS -> follow the OS
   }
 
   return (

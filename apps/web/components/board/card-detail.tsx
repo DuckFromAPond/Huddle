@@ -27,7 +27,7 @@ import {
 } from "@/lib/schema";
 import { columnName } from "@/lib/doc/columns";
 import { useColumns } from "@/hooks/use-columns";
-import { getIdentity } from "@/lib/identity";
+import { getIdentity, safeColor } from "@/lib/identity";
 import { Button } from "@/components/ui/button";
 import { Muted, Text, Title } from "@/components/ui/typography";
 import {
@@ -134,7 +134,7 @@ function ActivityItem({ event, doc }: { event: CardEvent; doc: Y.Doc }) {
       <span
         aria-hidden="true"
         className="mt-1.5 size-2 shrink-0 rounded-full"
-        style={{ backgroundColor: event.by.color }}
+        style={{ backgroundColor: safeColor(event.by.color) }}
       />
       <div className="min-w-0">
         <Text ref={textRef} className={cn("text-sm wrap-anywhere", !expanded && "line-clamp-2")}>

@@ -44,7 +44,9 @@ describe("card activity", () => {
     const doc = new Y.Doc();
     const id = createCard(doc, { status: "todo", title: "a" }, ada);
     setTitle(doc, id, "b", ada);
-    expect(getActivity(cardsMap(doc).get(id)!)[0]!.type).toBe("renamed");
+    const card = cardsMap(doc).get(id);
+    const safeCard = card instanceof Y.Map ? card : undefined;
+    expect(getActivity(safeCard!)[0]!.type).toBe("renamed");
   });
 
   it("records which peer did what", () => {

@@ -12,6 +12,8 @@ export type CardEvent =
   | (Base & { type: "comment"; text: string })
   | (Base & { type: "imported" });
 
+const EVENT_TYPES = new Set(["created", "status", "priority", "renamed", "comment", "imported"]);
+
 // split card to only have its type, from, to
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 export type NewCardEvent = DistributiveOmit<CardEvent, "by" | "at">;
@@ -21,7 +23,7 @@ const MAX_ACTIVITY = 100; // comments don't count toward this cap
 /** clean up old activities */
 function trimActivity(log: Y.Array<CardEvent>) {
   const events = log.toArray();
-  let excess = events.filter((e) => e.type !== "comment").length - MAX_ACTIVITY;
+  let excess = events.filter((e) => e?.type !== "comment").length - MAX_ACTIVITY;
   if (excess <= 0) return;
 
   // find the oldest non-comment entries, oldest first
@@ -60,9 +62,30 @@ export function logEvent(card: Y.Map<unknown>, by: Author, event: NewCardEvent) 
   trimActivity(log);
 }
 
-/** Newest first, from a log already held as Y.array and returns it */
+/** Events come from peers and files: check everything the UI reads before showing one. */
+function isCardEvent(value: unknown): value is CardEvent {
+  if (typeof value !== "object" || value === null) return false;
+
+  const event = value as Record<string, unknown>;
+  const by = event.by as Record<string, unknown> | null | undefined;
+
+  // valid type check
+  if (typeof event.type !== "string" || !EVENT_TYPES.has(event.type)) return false;
+  if (!Number.isFinite(event.at)) return false;
+  if (typeof by !== "object" || by === null) return false;
+  if (typeof by.id !== "string" || typeof by.name !== "string" || typeof by.color !== "string")
+    return false;
+
+  // fields the activity feed renders must be strings, or React throws on them
+  if ("from" in event && typeof event.from !== "string") return false;
+  if ("to" in event && typeof event.to !== "string") return false;
+  if (event.type === "comment" && typeof event.text !== "string") return false;
+
+  return true;
+}
+
 export function activityFromLog(log: Y.Array<CardEvent>): CardEvent[] {
-  return log.toArray().reverse();
+  return log.toArray().filter(isCardEvent).reverse();
 }
 
 /** Newest first, from card's Y.Map to return logs*/
