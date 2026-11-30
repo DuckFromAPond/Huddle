@@ -21,16 +21,19 @@ export function CardMenu({
   card,
   isFirst,
   isLast,
+  onMoved,
 }: {
   card: Card;
   isFirst: boolean;
   isLast: boolean;
+  onMoved: (message: string) => void;
 }) {
   const { doc } = useProject();
   const columns = useColumns(doc);
   const canEdit = useCanEdit();
   if (!canEdit) return null;
 
+  const title = `"${card.title || "Untitled"}"`;
   // after a move to another column this menu unmounts, so put focus on the card in its new spot
   const focusCard = () =>
     requestAnimationFrame(() =>
@@ -55,13 +58,21 @@ export function CardMenu({
       <DropdownMenuContent>
         <DropdownMenuItem
           disabled={isFirst}
-          onClick={() => (nudgeCard(doc, card.id, -1, getIdentity()), focusCard())}
+          onClick={() => {
+            nudgeCard(doc, card.id, -1, getIdentity());
+            focusCard();
+            onMoved(`Moved ${title} up.`);
+          }}
         >
           <ArrowUp aria-hidden="true" /> Move up
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={isLast}
-          onClick={() => (nudgeCard(doc, card.id, 1, getIdentity()), focusCard())}
+          onClick={() => {
+            nudgeCard(doc, card.id, 1, getIdentity());
+            focusCard();
+            onMoved(`Moved ${title} down.`);
+          }}
         >
           <ArrowDown aria-hidden="true" /> Move down
         </DropdownMenuItem>

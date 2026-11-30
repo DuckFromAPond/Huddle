@@ -75,6 +75,15 @@ export function Board() {
   const [query, setQuery] = useState("");
   const cleanQuery = query.trim().toLowerCase();
 
+  const [moveMessage, setMoveMessage] = useState("");
+
+  // a status region only announces a CHANGE, so moving the same card "up" twice
+  // would say nothing the second time: clear it, then set it on the next frame
+  const announceMove = (message: string) => {
+    setMoveMessage("");
+    requestAnimationFrame(() => setMoveMessage(message));
+  };
+
   const isVisible = (card: Card) => !cleanQuery || card.title.toLowerCase().includes(cleanQuery);
   const matchCount = cleanQuery ? cards.filter(isVisible).length : cards.length;
 
@@ -229,12 +238,20 @@ export function Board() {
                 onAddingChange={(open) => setAddingTo(open ? col.id : null)}
                 highlighted={targetColumn === col.id}
                 onOpenCard={openCard}
+                onCardMoved={announceMove}
               />
             ))}
           </div>
         </DragDropProvider>
+
+        {/* screen reader only text */}
+        <p role="status" className="sr-only">
+          {moveMessage}
+        </p>
+
         {/* closes itself if the open card is deleted */}
         <CardDetail card={openedCard} onClose={closeCard} />
+
         <BoardDock
           canEdit={canEdit}
           onAddCard={() => setAddingTo(columnList[0].id)}

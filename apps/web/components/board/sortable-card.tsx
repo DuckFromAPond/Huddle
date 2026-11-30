@@ -27,6 +27,7 @@ export function SortableCard({
   columnName,
   isLast,
   onOpen,
+  onMoved,
 }: {
   card: Card;
   index: number;
@@ -35,6 +36,7 @@ export function SortableCard({
   columnName: string;
   isLast: boolean;
   onOpen: (id: string) => void;
+  onMoved: (message: string) => void;
 }) {
   // set ref for what can move, and handleRef for where to grab
   const { ref, handleRef, isDragging } = useSortable({
@@ -138,9 +140,12 @@ export function SortableCard({
           <CardItem card={card} />
         </motion.div>
       </div>
+
       {/* sibling, not child: the draggable stays a single control; hidden mid-drag because
           dnd-kit moves the card div but not this button */}
-      {!isDragging && <CardMenu card={card} isFirst={index === 0} isLast={isLast} />}
+      {!isDragging && (
+        <CardMenu card={card} isFirst={index === 0} isLast={isLast} onMoved={onMoved} />
+      )}
     </li>
   );
 }

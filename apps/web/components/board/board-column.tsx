@@ -19,6 +19,7 @@ export function BoardColumn({
   onOpenCard,
   adding,
   onAddingChange,
+  onCardMoved,
 }: {
   status: ColumnId;
   cards: Card[];
@@ -28,6 +29,7 @@ export function BoardColumn({
   onOpenCard: (id: string) => void;
   adding: boolean;
   onAddingChange: (open: boolean) => void;
+  onCardMoved: (message: string) => void;
 }) {
   const headingId = useId();
 
@@ -76,6 +78,7 @@ export function BoardColumn({
             columnName={name}
             isLast={index === cards.length - 1}
             onOpen={onOpenCard}
+            onMoved={onCardMoved}
           />
         ))}
 
