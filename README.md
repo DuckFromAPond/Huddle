@@ -1,6 +1,10 @@
 # Huddle
 
-Huddle is a local-first kanban app for small, short-lived groups, such as a class project, a hackathon team, or a weekend event. Though, it works equally well as a personal tracker.
+Huddle is a local-first kanban app for short-lived collaborations, such as working on a class project, running a hackathon, or building a small product or feature. There's no account to create and nothing to set up, and your boards stay on your device, not on a server. It also can work as a personal tracker.
+
+<!-- TODO when sharing ships: add this sentence after "not on a server." in the paragraph above,
+     then delete the Status note and change "When sharing ships" in the Why section to "When you share a project":
+     "When you're ready to work together, share a board with a link. Every change is end-to-end encrypted, so the server relays it without being able to read it." -->
 
 <!-- TODO: screenshot or short GIF of the board: drag a card, open the detail panel -->
 
@@ -8,11 +12,12 @@ Huddle is a local-first kanban app for small, short-lived groups, such as a clas
 
 ## Why
 
-Tools like Jira, Linear, and GitHub Projects are built for long-running teams. Before you can track three tasks with two friends, everyone needs an account, a workspace, and some configuration. Huddle skips all of that: open it and start a board.
+Tools like Jira, Linear, and GitHub Projects are built for long-running teams. Before you can track three tasks with two friends, everyone needs an account, a workspace, and some configuration. Huddle puts the people using it first, in three ways: it keeps your data private, it keeps it safe, and everyone can use it.
 
-- **Local first.** Every project is a document on your device. There's no sign-up and no waiting on a server, and a project that's never shared never touches the network.
+- **Private.** Every project is a document on your device, not on a server. There's no sign-up, and a project that's never shared never touches the network.
+- **Secure.** With no accounts, there are no passwords to leak and no central database to breach. When sharing ships, every change is end-to-end encrypted: the key travels in the share link's `#fragment`, which browsers never send to a server, so the relay forwards data it can't read and only keeps it while a session is active.
+- **Accessible.** Everything works with a keyboard and a screen reader. You can move cards by dragging, with the keyboard, or from a menu, and screen readers announce each move. Text follows your device's text-size setting, and animations respect your reduced-motion setting.
 - **Merges, not conflicts.** Each project is a [Yjs](https://yjs.dev) document, a conflict-free replicated data type (CRDT), so edits made offline or at the same moment merge automatically.
-- **Private by design.** When sharing ships, every change is end-to-end encrypted. The key travels in the share link's `#fragment`, which browsers never send to a server, so the relay forwards data it can't read and only keeps it while a session is active.
 
 ## Features
 
