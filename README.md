@@ -1,6 +1,6 @@
 # Huddle
 
-Huddle is a local-first kanban app for short-lived collaborations, such as working on a class project, running a hackathon, or building a small product or feature. There's no account to create and nothing to set up, and your boards stay on your device, not on a server. It also can work as a personal tracker.
+Huddle is a local-first kanban app for short-lived collaborations, such as working on a class project, running a hackathon, or building a small product or feature. There's no account to create and nothing to set up, and your boards stay on your device, not on a server. It also works as a personal tracker.
 
 <!-- TODO when sharing ships: add this sentence after "not on a server." in the paragraph above,
      then delete the Status note and change "When sharing ships" in the Why section to "When you share a project":
@@ -18,6 +18,16 @@ Tools like Jira, Linear, and GitHub Projects are built for long-running teams. B
 - **Secure.** With no accounts, there are no passwords to leak and no central database to breach. When sharing ships, every change is end-to-end encrypted: the key travels in the share link's `#fragment`, which browsers never send to a server, so the relay forwards data it can't read and only keeps it while a session is active.
 - **Accessible.** Everything works with a keyboard and a screen reader. You can move cards by dragging, with the keyboard, or from a menu, and screen readers announce each move. Text follows your device's text-size setting, and animations respect your reduced-motion setting.
 - **Merges, not conflicts.** Each project is a [Yjs](https://yjs.dev) document, a conflict-free replicated data type (CRDT), so edits made offline or at the same moment merge automatically.
+
+## How sharing works
+
+Sharing works like Excalidraw's live collaboration: start a session, send the link, and everyone edits the same board in real time. Changes are end-to-end encrypted, and the key lives in the link itself, so the server can't read your board.
+
+A few things to know:
+
+- **Anyone with the link can edit.** Only share it with people you trust.
+- **Collaboration happens live.** The server deletes a session's data shortly after everyone leaves, so changes reach others only while you're both connected.
+- **Stopping a session only disconnects you.** Your copy stays on your device, and everyone else keeps theirs.
 
 ## Features
 
