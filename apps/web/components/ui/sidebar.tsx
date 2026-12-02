@@ -257,7 +257,10 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn("cursor-pointer", className)}
+      className={cn(
+        "cursor-pointer active:not-aria-[haspopup]:translate-y-0 active:scale-100",
+        className,
+      )}
       onClick={(event) => {
         onClick?.(event);
         toggleSidebar();

@@ -9,6 +9,8 @@ import {
   SCHEMA_VERSION,
   MAX_IMPORT_CARDS,
   MAX_TITLE_LENGTH,
+  cleanCardTitle,
+  cleanCardDescription,
 } from "@/lib/schema";
 
 /** meta map has the title and version */
@@ -169,9 +171,11 @@ export function parseImport(raw: unknown): ExportedProject {
   const cards: ExportedCard[] = data.cards.map((item: unknown) => {
     const card = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
 
+    const cleanTitle = cleanCardTitle(card.title);
+
     return {
-      title: typeof card.title === "string" ? card.title : "",
-      description: typeof card.description === "string" ? card.description : "",
+      title: cleanTitle === "" ? "Untitled card" : cleanTitle,
+      description: cleanCardDescription(card.description),
       status:
         typeof card.status === "string" && DEFAULT_COLUMNS.some((c) => c.id === card.status)
           ? card.status

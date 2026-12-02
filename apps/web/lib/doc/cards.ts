@@ -8,7 +8,8 @@ import {
   type Author,
   type Card,
   type Priority,
-  MAX_TITLE_LENGTH,
+  cleanCardTitle,
+  cleanCardDescription,
 } from "@/lib/schema";
 import { getColumns, isColumn } from "@/lib/doc/columns";
 
@@ -59,8 +60,9 @@ function readCard(doc: Y.Doc, id: string, card: Y.Map<unknown>): Card {
 
   return {
     id,
-    title: typeof title === "string" ? title.slice(0, MAX_TITLE_LENGTH) : "",
-    description: description instanceof Y.Text ? description.toString() : "",
+    title: cleanCardTitle(title),
+    description:
+      description instanceof Y.Text ? cleanCardDescription(description.toString()) : "",
     // unknown column (bad data from a peer or a deleted column) -> show it in the first one
     status: isColumn(doc, status) ? status : getColumns(doc)[0].id,
     priority: isPriority(priority) ? priority : "none",
@@ -96,15 +98,16 @@ export function createCard(
 ): string {
   const id = nanoid();
   const order = isValidKey(input.order) ? input.order : orderForIndex(doc, input.status, Infinity);
+  const cleanTitle = cleanCardTitle(input.title);
 
   // changes on yjs doc are wrapped in transaction
   doc.transact(() => {
     const card = new Y.Map<unknown>();
     cardsMap(doc).set(id, card); // integrate first, then fill
-    card.set("title", input.title);
+    card.set("title", cleanTitle);
     card.set("description", new Y.Text());
-    card.set("status", input.status);
-    card.set("priority", input.priority ?? "none");
+    card.set("status", isColumn(doc, input.status) ? input.status : getColumns(doc)[0].id);
+    card.set("priority", isPriority(input.priority) ? input.priority : "none");
     card.set("order", order);
     card.set("activity", newActivityLog());
     logEvent(card, by, { type: event });
@@ -132,7 +135,9 @@ export function setTitle(doc: Y.Doc, id: string, title: string, by: Author): boo
   const card = cardEntry(doc, id);
   if (!card) return false;
 
-  const clean = title.trim().slice(0, MAX_TITLE_LENGTH);
+  const clean = cleanCardTitle(title);
+  if (!clean) return false;
+
   const old = card.get("title");
   if (old === clean) return true; // same title, so write nothing and log nothing
 

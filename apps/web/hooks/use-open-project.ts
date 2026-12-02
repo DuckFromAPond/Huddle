@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { deleteProject, openProject, type OpenProject } from "@/lib/storage/projects";
+import { requestPersistentStorage } from "@/lib/storage/persist";
 
 export type OpenProjectState =
   | { status: "loading" }
@@ -33,8 +34,8 @@ export function useOpenProject(id: string): OpenProjectState {
         }
 
         if (!opened.existedLocally) {
-          // no local copy then close and remove the empty database openProject just created.
-          // (when the relay exists, a joiner waits for the first sync here instead.)
+          // no local copy then close and remove the empty database openProject just created
+          // (when the relay exists, a joiner waits for the first sync here instead)
           await opened.close();
           await deleteProject(id);
 
@@ -47,6 +48,10 @@ export function useOpenProject(id: string): OpenProjectState {
 
         project = opened;
         setResult({ id, state: { status: "ready", project: opened } });
+
+        // request for the persistent storage for new joiners which never creates or import a file
+        // (if already persisted nothing then happens)
+        void requestPersistentStorage();
       })
       .catch(() => {
         // e.g. IndexedDB blocked (some private-browsing modes)

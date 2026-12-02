@@ -24,6 +24,7 @@ import {
   type Priority,
   type ColumnId,
   MAX_TITLE_LENGTH,
+  MAX_DESCRIPTION_LENGTH,
 } from "@/lib/schema";
 import { columnName } from "@/lib/doc/columns";
 import { useColumns } from "@/hooks/use-columns";
@@ -274,6 +275,7 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
         <textarea
           id={ids.description}
           value={descriptionValue}
+          maxLength={MAX_DESCRIPTION_LENGTH}
           readOnly={!canEdit || !description}
           placeholder={canEdit ? "Add more detail…" : "No description"}
           onChange={(e) =>
@@ -313,7 +315,7 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
           <ol className="grid gap-2.5">
             {activity.map((event) => (
               <ActivityItem
-                key={`${event.at}-${event.by.id}-${event.type}`}
+                key={`${event.at}-${event.by.clientId}-${event.type}`}
                 event={event}
                 doc={doc}
               />

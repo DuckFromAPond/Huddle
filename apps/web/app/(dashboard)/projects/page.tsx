@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Upload } from "lucide-react";
 
@@ -11,7 +11,12 @@ import { Title } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 
-import { createProject, importProject, type OpenProject } from "@/lib/storage/projects";
+import {
+  createProject,
+  importProject,
+  reconcileIndex,
+  type OpenProject,
+} from "@/lib/storage/projects";
 import { ImportError } from "@/lib/doc/project";
 import { useProjectList } from "@/hooks/use-project-list";
 import { getIdentity } from "@/lib/identity";
@@ -25,6 +30,11 @@ export default function ProjectsPage() {
 
   const [busy, setBusy] = useState<"create" | "import" | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // put back any projects the index lost; the list re-renders through the index's change event
+  useEffect(() => {
+    void reconcileIndex();
+  }, []);
 
   // close the copy of the proj, then let the board page open its own
   async function openOnBoard(project: OpenProject) {

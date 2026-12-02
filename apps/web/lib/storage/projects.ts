@@ -18,17 +18,23 @@ import {
   upsertProject,
 } from "@/lib/storage/project-index";
 import { getCards } from "@/lib/doc/cards";
-import { DEFAULT_COLUMNS, type ColumnId, type Author } from "@/lib/schema";
+import { getColumns } from "@/lib/doc/columns";
+import { type Author } from "@/lib/schema";
 
 // BROWSER ONLY. Call these from client components (inside useEffect),
 // never during server rendering since IndexedDB does not exist on the server.
+const DB_PREFIX = "huddle-project-";
+const dbName = (id: string) => `${DB_PREFIX}${id}`;
 
-const dbName = (id: string) => `huddle-project-${id}`;
 const DEFAULT_INDEX_DEBOUNCE_MS = 300;
+
+let reconciling: Promise<void> | undefined;
 
 export interface OpenOptions {
   /** How long to wait after an edit before updating the dashboard index. */
   indexDebounceMs?: number;
+  /** False for background opens (e.g. reconcileIndex) so the project doesn't jump into "recent". */
+  markOpened?: boolean;
 }
 
 export interface OpenProject {
@@ -71,14 +77,13 @@ export async function openProject(id: string, options: OpenOptions = {}): Promis
     if (title === undefined) return;
 
     // set counts for each status
-    const counts = Object.fromEntries(DEFAULT_COLUMNS.map((c) => [c.id, 0])) as Record<
-      ColumnId,
-      number
-    >;
+    const counts: Record<string, number> = Object.fromEntries(
+      getColumns(doc).map((c) => [c.id, 0]),
+    );
 
     // update count for each status
     for (const card of getCards(doc)) {
-      counts[card.status]++;
+      counts[card.status] = (counts[card.status] ?? 0) + 1;
     }
 
     // the index is only a cache. If it lost this project, rebuild the entry.
@@ -110,7 +115,7 @@ export async function openProject(id: string, options: OpenOptions = {}): Promis
     writeIndex(false);
   }
 
-  if (existedLocally) {
+  if (existedLocally && options.markOpened !== false) {
     markProjectOpened(id);
   }
 
@@ -199,4 +204,39 @@ export async function importProject(
 export async function deleteProject(id: string): Promise<void> {
   removeProject(id);
   await clearDocument(dbName(id));
+}
+
+/**
+ * The index is only a cache and can lose entries (cross-tab write race, cleared storage).
+ * Rebuild an entry for every project that exists in IndexedDB but is missing from the index.
+ */
+export function reconcileIndex(): Promise<void> {
+  // one run at a time (strict mode runs effects twice)
+  reconciling ??= (async () => {
+    if (typeof indexedDB === "undefined" || !("databases" in indexedDB)) return;
+
+    const ids = (await indexedDB.databases())
+      .map((db) => db.name)
+      .filter((name): name is string => !!name && name.startsWith(DB_PREFIX))
+      .map((name) => name.slice(DB_PREFIX.length));
+
+    for (const id of ids) {
+      if (getProjectSummary(id)) continue;
+
+      try {
+        // openProject rebuilds the missing entry itself (writeIndex(false) when there are no counts);
+        // an uninitialized database writes nothing and is just closed again
+        const project = await openProject(id, { markOpened: false });
+        await project.close();
+      } catch {
+        // one broken database shouldn't stop the others
+      }
+    }
+  })()
+    .catch(() => {})
+    .finally(() => {
+      reconciling = undefined;
+    });
+
+  return reconciling;
 }

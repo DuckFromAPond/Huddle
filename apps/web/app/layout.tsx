@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   description:
     "Local-first kanban boards that work offline, with end-to-end encrypted sharing on the way.",
   other: { "text-scale": "scale" },
+  icons: { icon: "/logo.svg", apple: "/apple-icon.png" },
 };
 
 export default function RootLayout({
@@ -38,6 +39,13 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow-md"
+          >
+            Skip to content
+          </a>
+
           <SettingsProvider>{children}</SettingsProvider>
         </ThemeProvider>
       </body>

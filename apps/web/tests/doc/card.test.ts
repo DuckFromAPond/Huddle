@@ -13,7 +13,11 @@ import {
   cardsMap,
 } from "@/lib/doc/cards";
 import { ada, fork, sync } from "@/tests/helpers";
-import { DEFAULT_COLUMNS, type ColumnId } from "@/lib/schema";
+import {
+  DEFAULT_COLUMNS,
+  MAX_DESCRIPTION_LENGTH,
+  type ColumnId,
+} from "@/lib/schema";
 
 /** Titles of one status's cards, in display order. */
 function titles(doc: Y.Doc, status: ColumnId): string[] {
@@ -177,6 +181,16 @@ describe("setTitle and getDescription", () => {
 
   it("getDescription returns undefined for an unknown id", () => {
     expect(getDescription(new Y.Doc(), "nope")).toBeUndefined();
+  });
+
+  it("reads descriptions through the safe length limit", () => {
+    const doc = new Y.Doc();
+    const id = createCard(doc, { status: "todo", title: "x" }, ada);
+    const description = getDescription(doc, id)!;
+
+    description.insert(0, "x".repeat(MAX_DESCRIPTION_LENGTH + 100));
+
+    expect(getCard(doc, id)!.description).toHaveLength(MAX_DESCRIPTION_LENGTH);
   });
 });
 

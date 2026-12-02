@@ -3,6 +3,7 @@ import * as Y from "yjs";
 import { applyImport, exportProject, parseImport } from "@/lib/doc/project";
 import { createCard, getCards, orderForIndex, setPriority } from "@/lib/doc/cards";
 import { ada } from "@/tests/helpers";
+import { MAX_DESCRIPTION_LENGTH } from "@/lib/schema";
 
 describe("export round-trip", () => {
   it("keeps priority", () => {
@@ -37,5 +38,15 @@ describe("export round-trip", () => {
       cards: [{ title: "a", priority: "lol" }],
     });
     expect(data.cards[0]).toMatchObject({ priority: "none" });
+  });
+
+  it("truncates imported descriptions to the description limit", () => {
+    const data = parseImport({
+      app: "huddle",
+      schemaVersion: 1,
+      cards: [{ title: "a", description: "x".repeat(MAX_DESCRIPTION_LENGTH + 100) }],
+    });
+
+    expect(data.cards[0]!.description).toHaveLength(MAX_DESCRIPTION_LENGTH);
   });
 });

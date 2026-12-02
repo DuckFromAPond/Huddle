@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import Image from "next/image";
 import { IdentityMenu } from "@/components/layout/identity-menu";
 import { useRef, useState } from "react";
 import { useCanEdit, useProject } from "@/context/proj-context";
@@ -77,8 +77,8 @@ export function BoardTopbar() {
           aria-label="Back to your projects"
           className="grid size-8 place-items-center rounded-lg hover:bg-secondary-hover"
         >
-          <span className="flex size-6 items-center justify-center rounded-full bg-primary">
-            <MessageCircle className="size-3.5 text-primary-foreground" aria-hidden="true" />
+          <span className="flex size-6 items-center justify-center rounded-full">
+            <Image src="/logo.svg" alt="" width={28} height={28} />
           </span>
         </Link>
         <ProjectTitle />

@@ -1,4 +1,5 @@
 import type * as Y from "yjs";
+import { cleanCardDescription } from "@/lib/schema";
 
 export interface TextEdit {
   start: number;
@@ -51,7 +52,8 @@ export function diffText(prev: string, next: string): TextEdit | null {
  * around theirs; theirs is never reverted.
  */
 export function applyTextDiff(text: Y.Text, base: string, next: string): void {
-  const edit = diffText(base, next);
+  const cleanNext = cleanCardDescription(next);
+  const edit = diffText(base, cleanNext);
   if (!edit) return;
 
   let { start } = edit;

@@ -4,6 +4,7 @@ export const PRIORITIES = ["none", "low", "medium", "high", "urgent"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 
 export const MAX_TITLE_LENGTH = 80;
+export const MAX_DESCRIPTION_LENGTH = 10_000;
 
 /** A card's status: the id of the column it's in. */
 export type ColumnId = string;
@@ -40,3 +41,22 @@ export interface Card {
 
 export const SCHEMA_VERSION = 1;
 export const MAX_IMPORT_CARDS = 5000;
+
+// -------------------- SHARED HELPERS ------------------
+
+export function cleanCardTitle(value: unknown): string {
+  return typeof value === "string" ? value.trim().slice(0, MAX_TITLE_LENGTH) : "";
+}
+
+export function cleanCardDescription(value: unknown): string {
+  if (typeof value !== "string") return "";
+
+  const clean = value.slice(0, MAX_DESCRIPTION_LENGTH);
+  if (clean.length > 0) {
+    const last = clean.charCodeAt(clean.length - 1);
+    if (last >= 0xd800 && last <= 0xdbff) {
+      return clean.slice(0, -1);
+    }
+  }
+  return clean;
+}

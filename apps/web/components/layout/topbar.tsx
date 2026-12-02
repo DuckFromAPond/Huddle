@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { SearchBar } from "@/components/layout/searchbar";
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -18,10 +18,8 @@ function Topbar({ className }: React.ComponentProps<"header">) {
         <SidebarTrigger className="m-1.5 max-md:hidden" />
         <MobileNav className="m-1.5 md:hidden" />
         <Link href="/projects" className="flex items-center gap-2 px-2">
-          <span className="flex size-7 items-center justify-center rounded-full bg-sidebar-primary">
-            <MessageCircle className="size-4 text-sidebar-primary-foreground" aria-hidden="true" />
-          </span>
-          <span className="text-base font-medium">Huddle</span>
+          <Image src="/logo.svg" alt="" width={28} height={28} />
+          <span className="text-base font-semibold tracking-tight">Huddle</span>
         </Link>
       </div>
 
