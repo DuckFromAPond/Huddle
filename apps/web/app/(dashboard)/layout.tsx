@@ -12,7 +12,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <Topbar />
       <div className="flex flex-1">
         <AppSidebar />
-        <SidebarInset>{children}</SidebarInset>
+        <SidebarInset id="main-content" tabIndex={-1} className="focus:outline-none">
+          {children}
+        </SidebarInset>
       </div>
     </SidebarProvider>
   );

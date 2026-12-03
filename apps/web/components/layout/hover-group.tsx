@@ -1,4 +1,3 @@
-// components/layout/hover-group.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -72,7 +71,9 @@ export function HoverGroup({
   }, []);
 
   function moveTo(target: EventTarget) {
+    // recognize the object as a hoverable item
     const item = (target as HTMLElement).closest<HTMLElement>("[data-hover-item]");
+
     const group = ref.current;
     if (!item || !group || !group.contains(item)) return;
 

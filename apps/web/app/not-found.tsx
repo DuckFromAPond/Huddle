@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-svh place-content-center p-6">
+    <main id="main-content" tabIndex={-1} className="grid min-h-svh place-content-center p-6">
       <div className="group grid justify-items-center gap-3 text-center animate-in fade-in zoom-in-95 duration-300 motion-reduce:animate-none">
         <FileQuestion
           aria-hidden="true"

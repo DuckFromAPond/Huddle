@@ -8,16 +8,16 @@ Huddle is a local-first kanban app for short-lived collaborations, such as worki
 
 <!-- TODO: screenshot or short GIF of the board: drag a card, open the detail panel -->
 
-> **Status:** the board works fully offline on one device. Encrypted sharing is in progress. See the [roadmap](#roadmap).
+> **Status:** the board works fully local on one device. Encrypted sharing is in progress. See the [roadmap](#roadmap).
 
 ## Why
 
-Tools like Jira, Linear, and GitHub Projects are built for long-running teams. Before you can track three tasks with two friends, everyone needs an account, a workspace, and some configuration. Huddle puts the people using it first, in three ways: it keeps your data private, it keeps it safe, and everyone can use it.
+Tools like Jira, Linear, and GitHub Projects are built for long-running teams. Before you can track three tasks with two friends, everyone needs an account, a workspace, and some configuration. Huddle puts the people using it first. Your boards stay on your device, and when you share one, it's end-to-end encrypted so no one else can read it, not the server and not an AI. There's nothing to sign up for.
 
 - **Private.** Every project is a document on your device, not on a server. There's no sign-up, and a project that's never shared never touches the network.
 - **Secure.** With no accounts, there are no passwords to leak and no central database to breach. When sharing ships, every change is end-to-end encrypted: the key travels in the share link's `#fragment`, which browsers never send to a server, so the relay forwards data it can't read and only keeps it while a session is active.
 - **Accessible.** Everything works with a keyboard and a screen reader. You can move cards by dragging, with the keyboard, or from a menu, and screen readers announce each move. Text follows your device's text-size setting, and animations respect your reduced-motion setting.
-- **Merges, not conflicts.** Each project is a [Yjs](https://yjs.dev) document, a conflict-free replicated data type (CRDT), so edits made offline or at the same moment merge automatically.
+- **Merges, not conflicts.** Each project is a [Yjs](https://yjs.dev) document, a conflict-free replicated data type (CRDT), so edits made locally/offline or at the same moment merge automatically.
 
 ## How sharing works
 
@@ -129,9 +129,11 @@ To learn how the pieces fit together, read [ARCHITECTURE.md](ARCHITECTURE.md). F
 3. Real-time sharing through a relay
 4. End-to-end encryption: AES-GCM, with the key in the URL fragment
 5. Presence and live cursors
-6. A "changed while you were away" summary
-7. Comments
-8. Custom columns: add, rename and reorder
+6. More keyboard controls
+7. A "changed while you were away" summary
+8. Comments
+9. Custom columns: add, rename and reorder
+10. Test if possible to self-host
 
 ## Learn more
 

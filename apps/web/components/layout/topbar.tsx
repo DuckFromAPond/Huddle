@@ -10,7 +10,7 @@ function Topbar({ className }: React.ComponentProps<"header">) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-20 grid h-(--topbar-height) grid-cols-[1fr_minmax(0,28rem)_1fr] items-center gap-2 border-b bg-sidebar p-2",
+        "sticky top-0 z-20 grid h-(--topbar-height) grid-cols-[1fr_minmax(0,28rem)_1fr] items-center gap-8 border-b bg-sidebar p-2",
         className,
       )}
     >

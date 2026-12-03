@@ -35,7 +35,11 @@ export default function BoardPage() {
     const notFound = state.status === "not-found";
 
     return (
-      <main className="grid min-h-svh place-content-center justify-items-center gap-3 p-6 text-center">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="grid min-h-svh place-content-center justify-items-center gap-3 p-6 text-center"
+      >
         <Heading as="h1">
           {notFound ? "This project isn't on this device" : "Couldn't open this project"}
         </Heading>
@@ -68,7 +72,13 @@ export default function BoardPage() {
         )}
       >
         <BoardTopbar />
-        <Board />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex min-h-0 flex-1 flex-col focus:outline-none"
+        >
+          <Board />
+        </main>
       </div>
     </ProjectProvider>
   );

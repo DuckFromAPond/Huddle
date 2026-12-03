@@ -64,12 +64,16 @@ export function BoardMenu({
         )}
 
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onImport}>
-          <Upload className="size-4" aria-hidden="true" /> Import
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onExport}>
-          <Download className="size-4" aria-hidden="true" /> Export
-        </DropdownMenuItem>
+
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Project</DropdownMenuLabel>
+          <DropdownMenuItem onClick={onImport}>
+            <Upload className="size-4" aria-hidden="true" /> Import
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onExport}>
+            <Download className="size-4" aria-hidden="true" /> Export
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
 
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={onDelete}>

@@ -61,8 +61,7 @@ function readCard(doc: Y.Doc, id: string, card: Y.Map<unknown>): Card {
   return {
     id,
     title: cleanCardTitle(title),
-    description:
-      description instanceof Y.Text ? cleanCardDescription(description.toString()) : "",
+    description: description instanceof Y.Text ? cleanCardDescription(description.toString()) : "",
     // unknown column (bad data from a peer or a deleted column) -> show it in the first one
     status: isColumn(doc, status) ? status : getColumns(doc)[0].id,
     priority: isPriority(priority) ? priority : "none",
@@ -292,7 +291,7 @@ export function nudgeCard(doc: Y.Doc, id: string, step: -1 | 1, by: Author): boo
   return moveCard(doc, id, card.status, orderForIndex(doc, card.status, to, id), by);
 }
 
-/** Move a card to the top or bottom of a column (menus, mobile, keyboard: the non-drag path). */
+/** Move a card between columns (menus, mobile, keyboard: the non-drag path). */
 export function moveCardToColumn(
   doc: Y.Doc,
   id: string,

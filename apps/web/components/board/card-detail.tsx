@@ -1,8 +1,7 @@
 "use client";
 
 import * as Y from "yjs";
-import { useEffect, useId, useState, useRef, useLayoutEffect } from "react";
-import { Trash2 } from "lucide-react";
+import { useId, useState, useRef, useLayoutEffect } from "react";
 import { useCanEdit, useProject } from "@/context/proj-context";
 import { useCardActivity } from "@/hooks/use-card-activity";
 import { useYText } from "@/hooks/use-y-text";
@@ -38,6 +37,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { DeleteCardDialog } from "@/components/board/delete-card-dialog";
 import { cn } from "@/lib/utils";
 
 // calculate time ago for activity log
@@ -174,14 +174,8 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
   const description = getDescription(doc, card.id);
   const descriptionValue = useYText(description);
   const activity = useCardActivity(cardsMap(doc).get(card.id));
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // "Delete" asks once more; the question resets after a few seconds
-  useEffect(() => {
-    if (!confirmDelete) return;
-    const t = setTimeout(() => setConfirmDelete(false), 4000);
-    return () => clearTimeout(t);
-  }, [confirmDelete]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   function commitTitle(value: string) {
     const title = value.trim();
@@ -286,16 +280,8 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
 
         {canEdit && (
           <div className="mt-4">
-            <Button
-              variant={"destructive"}
-              onClick={() => {
-                if (!confirmDelete) return setConfirmDelete(true);
-                deleteCard(doc, card.id);
-                onDeleted();
-              }}
-            >
-              <Trash2 className="size-4" aria-hidden="true" />
-              {confirmDelete ? "Click again to delete" : "Delete card"}
+            <Button variant="destructive" onClick={() => setConfirmDelete(true)}>
+              Delete card
             </Button>
           </div>
         )}
@@ -323,6 +309,16 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
           </ol>
         )}
       </section>
+
+      <DeleteCardDialog
+        cardTitle={card.title}
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        onConfirm={() => {
+          deleteCard(doc, card.id);
+          onDeleted(); // closes the panel and clears ?card= from the URL
+        }}
+      />
     </>
   );
 }
