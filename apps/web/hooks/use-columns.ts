@@ -4,7 +4,10 @@ import { useCallback, useSyncExternalStore } from "react";
 import { getColumns, type Column } from "@/lib/doc/columns";
 import * as Y from "yjs";
 
-/** The project's columns, live. Reads the doc from context, so callers need nothing. */
+/**
+ * Re-renders when the doc's "columns" map changes, from this user or a peer.
+ * getColumns must return the same array until that map changes, or this loops.
+ */
 export function useColumns(doc: Y.Doc): Column[] {
   const subscribe = useCallback(
     (onChange: () => void) => {

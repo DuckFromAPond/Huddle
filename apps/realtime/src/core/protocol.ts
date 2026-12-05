@@ -2,7 +2,7 @@
 export const MessageType = {
   /** client -> server: append to log + broadcast */
   Update: 0,
-  /** client -> server: broadcast only, never stored */
+  /** client -> server: live presence, broadcast only, never stored */
   Awareness: 1,
   /** client -> server: full state, replaces the log */
   Snapshot: 2,

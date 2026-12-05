@@ -47,9 +47,7 @@ export function diffText(prev: string, next: string): TextEdit | null {
 }
 
 /**
- * Apply what the user typed. `base` is the text the textarea was showing when another user typed
- * (its last rendered value). If someone else's edit arrived in between, our current is shifted
- * around theirs; theirs is never reverted.
+ * Apply what the user typed. 'base' is the textarea's last rendered value. Remote edits since then are kept.
  */
 export function applyTextDiff(text: Y.Text, base: string, next: string): void {
   const cleanNext = cleanCardDescription(next);

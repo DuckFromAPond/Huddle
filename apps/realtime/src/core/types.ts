@@ -1,6 +1,7 @@
 /** One connected client */
 export interface Connection {
   id: string;
+  /** for passing along local board */
   send(bytes: Uint8Array): void;
 }
 
@@ -9,7 +10,8 @@ export interface Storage {
   append(update: Uint8Array): void;
   /** Snapshot first (if any), then updates in arrival order */
   readAll(): Uint8Array[];
-  replaceWithSnapshot(snaptshot: Uint8Array): void;
+  /** Keeps the  */
+  replaceWithSnapshot(snaptshot: Uint8Array, upTo: number): void;
   /** Number of updates since the last snapshot */
   count(): number;
   deleteAll(): void;

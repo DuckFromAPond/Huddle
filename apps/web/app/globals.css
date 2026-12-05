@@ -8,12 +8,13 @@
  * Design notes
  * Type scale in use: text-xs (12) · text-sm (14) · text-base (16) · text-2xl (24).
  * Corners: rounded-lg (= --radius, 6px) for controls, rounded-xl (~8px) for cards.
- * Colors: warm neutral base + one accent (Antwerp Blue).
+ * Colors: Sanzo Wada combination #302 (testing). Main: Antwerp Blue (primary), Cream Yellow (highlight), Ecru (hue of the warm neutrals).
+ * "N:1 on X" = WCAG contrast against surface X. Text needs 4.5:1, borders/icons 3:1.
  */
 @theme inline {
   /* fonts come from next/font variables set in app/layout.tsx */
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-bricolage), ui-serif, Georgia, serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-heading: var(--font-sans);
 
@@ -44,6 +45,8 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
@@ -75,8 +78,8 @@
   --radius: 0.375rem; /* 6px */
   --topbar-height: 3.5rem;
 
-  --background: oklch(0.975 0.004 85); /* #fbfaf7 */
-  --foreground: oklch(0.25 0.008 75); /* #24211d, 15:1 */
+  --background: oklch(0.975 0.004 85); /* #f8f7f4 */
+  --foreground: oklch(0.25 0.008 75); /* #24211d, 14.9:1 on background */
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
@@ -86,22 +89,25 @@
   --primary-foreground: oklch(1 0 0);
   --primary-hover: color-mix(in oklab, var(--primary), black 15%);
 
-  --secondary: oklch(0.935 0.006 85);
+  --secondary: oklch(0.925 0.006 85);
   --secondary-foreground: var(--foreground);
   --secondary-hover: color-mix(in oklab, var(--secondary), black 8%);
   --muted: oklch(0.935 0.006 85);
-  --muted-foreground: oklch(0.5 0.01 75); /* 5.3:1 */
-  --accent: oklch(0.92 0.03 220); /* hover / selected fill */
-  --accent-foreground: oklch(0.42 0.085 225); /* 6.9:1 */
+  --muted-foreground: oklch(0.5 0.01 75); /* #67635d, 5.6:1 on background, 5.0:1 on muted */
+  --accent: oklch(0.92 0.03 220); /* #d0eaf3, hover / selected fill */
+  --accent-foreground: oklch(0.42 0.085 225); /* #00566e, 6.6:1 on accent */
+  --highlight: oklch(0.844 0.126 73.9); /* Cream Yellow #fdbf68, priority / attention fill */
+  --highlight-foreground: var(--foreground); /* 9.8:1 on highlight */
 
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
 
-  --border: oklch(0.88 0.006 85); /* decorative dividers */
-  --input: oklch(0.62 0.008 75); /* field outlines, 3.1:1 */
+  --border: oklch(0.88 0.006 85); /* decorative dividers (no contrast requirement) */
+  --input: oklch(0.62 0.008 75); /* #898581 - field outlines, 3.4:1 on background, 3.6:1 on cards */
+
   --ring: var(--primary);
 
-  /* charts: accent first, then muted Wada-inspired hues */
+  /* charts (for id) */
   --chart-1: oklch(0.511 0.097 225.3); /* Antwerp Blue */
   --chart-2: oklch(0.6 0.1 200); /* Green Blue */
   --chart-3: oklch(0.574 0.084 40); /* Sudan Brown */
@@ -134,7 +140,7 @@
 /* ---------- Dark: only colors change; radius and shadows inherit from :root ---------- */
 .dark {
   --background: oklch(0.21 0.006 75); /* warm charcoal #1a1815 */
-  --foreground: oklch(0.9 0.006 85); /* soft warm gray #e0deda, 13:1 */
+  --foreground: oklch(0.9 0.006 85); /* soft warm gray #e0deda, 13.1:1 on background */
   --card: oklch(0.245 0.006 75); /* #22201d */
   --popover: oklch(0.245 0.006 75);
 
@@ -149,15 +155,17 @@
   --secondary: oklch(0.28 0.006 75);
   --secondary-hover: color-mix(in oklab, var(--secondary), white 8%);
   --muted: oklch(0.28 0.006 75);
-  --muted-foreground: oklch(0.68 0.008 75); /* 6.2:1 on background, 5.6:1 on cards */
+  --muted-foreground: oklch(0.68 0.008 75); /* #9b9893, 6.1:1 on background, 5.6:1 on cards */
   --accent: oklch(0.3 0.025 220);
-  --accent-foreground: oklch(0.84 0.04 215); /* 8.4:1 */
+  --accent-foreground: oklch(0.84 0.04 215); /* #aed2db, 8.4:1 on accent */
+  --highlight: oklch(0.78 0.1 74); /* softened Cream Yellow #deae6d */
+  --highlight-foreground: oklch(0.21 0.006 75); /* 8.7:1 on highlight */
 
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.21 0.006 75);
 
   --border: oklch(1 0 0 / 8%);
-  --input: oklch(0.55 0.006 75); /* 3.3:1 on cards */
+  --input: oklch(0.55 0.006 75); /* #74716e, 3.3:1 on cards, 3.7:1 on background */
 
   --chart-1: oklch(0.72 0.06 220);
   --chart-2: oklch(0.72 0.08 200);
@@ -181,4 +189,8 @@
     @apply bg-background text-foreground;
   }
   /* No global h1/h2/p styles: text styles come from components/ui/typography.tsx */
+}
+
+mark {
+  @apply rounded-sm bg-highlight text-highlight-foreground;
 }

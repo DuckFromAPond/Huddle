@@ -19,9 +19,9 @@ export class MemoryStorage implements Storage {
     return this.snapshot ? [this.snapshot, ...this.updates] : [...this.updates];
   }
 
-  replaceWithSnapshot(snapshot: Uint8Array): void {
+  replaceWithSnapshot(snapshot: Uint8Array, upTo: number): void {
     this.snapshot = snapshot;
-    this.updates = [];
+    this.updates = this.updates.slice(upTo);
   }
 
   count(): number {

@@ -42,7 +42,7 @@ export interface OpenProject {
   doc: Y.Doc;
   /**
    * Whether this project was already stored on this device when it was opened.
-   * False for a brand-new id, such as a joiner who has not received the first sync.
+   * False for a new id, such as a joiner who has not received the first sync.
    */
   existedLocally: boolean;
   /** Write any pending dashboard-index update now. */
@@ -60,9 +60,8 @@ export interface OpenProject {
  */
 export async function openProject(id: string, options: OpenOptions = {}): Promise<OpenProject> {
   const delay = options.indexDebounceMs ?? DEFAULT_INDEX_DEBOUNCE_MS;
-  const doc = new Y.Doc(); // initialize a doc for writing data to storage
+  const doc = new Y.Doc();
 
-  // yjs-indexeddb set up
   const persistence = new IndexeddbPersistence(dbName(id), doc);
   await persistence.whenSynced;
 
@@ -81,13 +80,12 @@ export async function openProject(id: string, options: OpenOptions = {}): Promis
       getColumns(doc).map((c) => [c.id, 0]),
     );
 
-    // update count for each status
     for (const card of getCards(doc)) {
       counts[card.status] = (counts[card.status] ?? 0) + 1;
     }
 
     // the index is only a cache. If it lost this project, rebuild the entry.
-    // the real last-edit time is gone, so the rebuilt entry counts as updated now.
+    // as a result, the real last-edit time is gone, so the rebuilt entry counts as updated now.
     upsertProject({ id, title, counts, ...(touch && { updatedAt: Date.now() }) });
   };
 
@@ -110,7 +108,6 @@ export async function openProject(id: string, options: OpenOptions = {}): Promis
   // set listener to call onUpdate when the doc is updated
   doc.on("update", onUpdate);
 
-  // The index is only a cache. If it lost this project, rebuild the entry.
   if (existedLocally && !getProjectSummary(id)?.counts) {
     writeIndex(false);
   }
@@ -142,24 +139,20 @@ export async function openProject(id: string, options: OpenOptions = {}): Promis
   };
 
   return {
-    // data
     id,
     doc,
     existedLocally,
     tooNew,
-    // callback functions
     flushIndex,
     close,
   };
 }
 
-/** A brand-new project with a new id (the id doubles as the room id). */
+/** A new project with a new id (the id doubles as the room id). */
 export async function createProject(title: string, options?: OpenOptions): Promise<OpenProject> {
-  // initialize a new project
   const project = await openProject(nanoid(), options);
   initProject(project.doc, title.trim() || "Untitled");
 
-  // write changes & updates
   project.flushIndex();
   markProjectOpened(project.id);
 
@@ -167,7 +160,7 @@ export async function createProject(title: string, options?: OpenOptions): Promi
 }
 
 /**
- * Import always makes a NEW project with a NEW id.
+ * Import always makes a new project with a new id.
  * It never writes into an existing doc. The file is validated first, so a bad file creates nothing.
  * Accepts the raw file text or an already-parsed value.
  * parse JSON -> parseImport -> applyImport -> new proj
@@ -186,14 +179,12 @@ export async function importProject(
       throw new ImportError("That file is not valid JSON.");
     }
   }
-  // read JSON before applying import
+
   const data = parseImport(raw);
 
-  // start a new proj & apply import
   const project = await openProject(nanoid(), options);
   applyImport(project.doc, data, by);
 
-  // write changes & updates
   project.flushIndex();
   markProjectOpened(project.id);
 
@@ -224,7 +215,7 @@ export function reconcileIndex(): Promise<void> {
       if (getProjectSummary(id)) continue;
 
       try {
-        // openProject rebuilds the missing entry itself (writeIndex(false) when there are no counts);
+        // openProject rebuilds the missing entry itself (writeIndex(false) when there are no counts)
         // an uninitialized database writes nothing and is just closed again
         const project = await openProject(id, { markOpened: false });
         await project.close();

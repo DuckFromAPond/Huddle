@@ -17,7 +17,7 @@ const KEY_CHARS = /^[0-9A-Za-z]+$/;
 
 // ---------- Helper functions ----------
 
-/** True if `k` is an order key generateKeyBetween will accept. Keys from peers or files are untrusted. */
+/** True if 'key' is an order key generateKeyBetween will accept. Keys from peers or files are untrusted. */
 function isValidKey(key: unknown): key is string {
   if (typeof key !== "string" || !KEY_CHARS.test(key)) return false;
   try {
@@ -103,12 +103,14 @@ export function createCard(
   doc.transact(() => {
     const card = new Y.Map<unknown>();
     cardsMap(doc).set(id, card); // integrate first, then fill
+
     card.set("title", cleanTitle);
     card.set("description", new Y.Text());
     card.set("status", isColumn(doc, input.status) ? input.status : getColumns(doc)[0].id);
     card.set("priority", isPriority(input.priority) ? input.priority : "none");
     card.set("order", order);
     card.set("activity", newActivityLog());
+
     logEvent(card, by, { type: event });
   });
 
@@ -142,6 +144,7 @@ export function setTitle(doc: Y.Doc, id: string, title: string, by: Author): boo
 
   doc.transact(() => {
     card.set("title", clean);
+
     logEvent(card, by, {
       type: "renamed",
       from: typeof old === "string" ? old : "",
@@ -165,8 +168,7 @@ export function deleteCard(doc: Y.Doc, id: string): boolean {
 }
 
 /** Called once, when the user releases a card.
- *  `columnIds` is the target column's card ids in their final order, with the dragged card already in its new slot.
- *  Using neighbours from that list (not an index into the doc) avoids the same-column bug, where the dragged card counts as its own neighbour. */
+ *  'columnIds' is the target column's final order, including the dropped card. */
 export function dropCard(
   doc: Y.Doc,
   cardId: string,
@@ -285,8 +287,10 @@ export function moveCard(
 export function nudgeCard(doc: Y.Doc, id: string, step: -1 | 1, by: Author): boolean {
   const card = getCard(doc, id);
   if (!card) return false;
+
   const ids = getCards(doc, card.status).map((c) => c.id);
   const to = ids.indexOf(id) + step;
+
   if (to < 0 || to >= ids.length) return false; // already at the top/bottom: write nothing
   return moveCard(doc, id, card.status, orderForIndex(doc, card.status, to, id), by);
 }

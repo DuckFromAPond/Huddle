@@ -13,7 +13,7 @@ import {
   cleanCardDescription,
 } from "@/lib/schema";
 
-/** meta map has the title and version */
+/** metaMap has the title and version. */
 function metaMap(doc: Y.Doc): Y.Map<unknown> {
   return doc.getMap<unknown>("meta");
 }
@@ -79,7 +79,7 @@ export function isNewerThanApp(doc: Y.Doc): boolean {
 
 // ---------- Project ----------
 
-/** Only for brand-new projects. Joiners must never call this */
+/** Only for new projects. Joiners must never call this */
 export function initProject(doc: Y.Doc, title: string): void {
   doc.transact(() => {
     metaMap(doc).set("title", title);
@@ -95,10 +95,13 @@ export function getProjectTitle(doc: Y.Doc): string | undefined {
 /** Renames the project. Trims the name, ignores empty names and no-op renames. Returns false if nothing was saved. */
 export function setProjectTitle(doc: Y.Doc, title: string): boolean {
   const clean = title.trim().slice(0, MAX_TITLE_LENGTH);
-  if (!clean) return false; // keep the old name rather than going blank
+  if (!clean) return false;
 
   const meta = metaMap(doc);
-  if (meta.get("title") !== clean) meta.set("title", clean); // unchanged -> no write, no "edited" bump
+  if (meta.get("title") !== clean) {
+    // unchanged -> no write, no "edited" bump
+    meta.set("title", clean);
+  }
   return true;
 }
 
@@ -122,7 +125,7 @@ export interface ExportedProject {
 
 export class ImportError extends Error {}
 
-/** Readable JSON for the user. Card ids are not exported; import makes new ones. */
+/** Readable JSON for the user. Card ids are not exported but import makes new ones. */
 export function exportProject(doc: Y.Doc): ExportedProject {
   return {
     app: "huddle",
@@ -144,7 +147,7 @@ export function exportDebug(doc: Y.Doc): unknown {
   return Object.fromEntries(Array.from(doc.share, ([name, type]) => [name, type.toJSON()]));
 }
 
-/** Never trust a file so check the shape and clean every field. Throws ImportError. */
+/** Never trust a file so check the shape and clean every field. Throws ImportError of failed. */
 export function parseImport(raw: unknown): ExportedProject {
   if (typeof raw !== "object" || raw === null) {
     throw new ImportError("Not a Huddle export.");
@@ -195,9 +198,9 @@ export function parseImport(raw: unknown): ExportedProject {
 }
 
 /**
- * Fill a NEW doc from an export. Cards get new ids, and order keys are rebuilt
- * from the file's card sequence instead of trusted, because a malformed key
- * would make generateKeyBetween throw later.
+ * Fill a NEW doc from an export.
+ * Cards get new ids, and order keys are rebuilt from the file's card sequence instead of trusted,
+ * because a malformed key would make generateKeyBetween throw later.
  */
 export function applyImport(doc: Y.Doc, data: ExportedProject, by: Author): void {
   doc.transact(() => {

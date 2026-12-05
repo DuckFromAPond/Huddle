@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import { createRelay } from "@/src/core/relay";
 import { MessageType } from "@/src/core/protocol";
 import { FakeRoom, MemoryStorage, msg } from "@/tests/fakes-helper";
+import type { Limits } from "@/src/core/types";
 
-function setup() {
+function setup(limits: Partial<Limits> = {}) {
   const storage = new MemoryStorage();
   const room = new FakeRoom();
   const relay = createRelay({
     storage,
     broadcast: room,
-    limits: { maxMessageBytes: 1024, snapshotAfter: 200 },
+    limits: { maxMessageBytes: 1024, snapshotAfter: 200, ...limits },
   });
   return { storage, room, relay };
 }
@@ -104,5 +105,129 @@ describe("invalid messages are dropped", () => {
     const tooBig = new Uint8Array(1025); // limit in setup() is 1024
     tooBig[0] = MessageType.Update;
     expectDropped(tooBig);
+  });
+});
+
+describe("onConnect", () => {
+  it("replays the stored log to the new client, then sends SyncDone", () => {
+    const { room, relay } = setup();
+    const alice = room.join("alice");
+    const first = msg(MessageType.Update, 1);
+    const second = msg(MessageType.Update, 2);
+    relay.onMessage(alice, first);
+    relay.onMessage(alice, second);
+
+    const bob = room.join("bob");
+    relay.onConnect(bob);
+
+    expect(bob.sent).toEqual([first, second, msg(MessageType.SyncDone)]);
+  });
+
+  it("sends nothing to anyone else", () => {
+    const { room, relay } = setup();
+    const alice = room.join("alice");
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+
+    const bob = room.join("bob");
+    relay.onConnect(bob);
+
+    expect(alice.sent).toEqual([]);
+  });
+
+  it("sends the snapshot before later updates", () => {
+    const { storage, room, relay } = setup();
+    const snapshot = msg(MessageType.Snapshot, 9);
+    const later = msg(MessageType.Update, 1);
+    storage.replaceWithSnapshot(snapshot, 0);
+    storage.append(later);
+
+    const bob = room.join("bob");
+    relay.onConnect(bob);
+
+    expect(bob.sent).toEqual([snapshot, later, msg(MessageType.SyncDone)]);
+  });
+
+  it("sends only SyncDone when the room is empty", () => {
+    const { room, relay } = setup();
+    const bob = room.join("bob");
+
+    relay.onConnect(bob);
+
+    expect(bob.sent).toEqual([msg(MessageType.SyncDone)]);
+  });
+});
+
+describe("snapshot request", () => {
+  it("asks the sender for a snapshot when the log reaches snapshotAfter", () => {
+    const { room, relay } = setup({ snapshotAfter: 2 });
+    const alice = room.join("alice");
+
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    expect(alice.sent).toEqual([]);
+
+    relay.onMessage(alice, msg(MessageType.Update, 2));
+    expect(alice.sent).toEqual([msg(MessageType.SnapshotRequest)]);
+  });
+
+  it("asks only once while a request is pending", () => {
+    const { room, relay } = setup({ snapshotAfter: 2 });
+    const alice = room.join("alice");
+
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    relay.onMessage(alice, msg(MessageType.Update, 2));
+    relay.onMessage(alice, msg(MessageType.Update, 3));
+
+    expect(alice.sent).toEqual([msg(MessageType.SnapshotRequest)]);
+  });
+});
+
+describe("snapshot", () => {
+  // Alice sends 2 updates, so the relay asks her for a snapshot (upTo = 2).
+  function requested() {
+    const ctx = setup({ snapshotAfter: 2 });
+    const alice = ctx.room.join("alice");
+    const bob = ctx.room.join("bob");
+    ctx.relay.onMessage(alice, msg(MessageType.Update, 1));
+    ctx.relay.onMessage(alice, msg(MessageType.Update, 2));
+    return { ...ctx, alice, bob };
+  }
+
+  it("replaces the log up to the request and keeps later updates", () => {
+    const { storage, relay, alice, bob } = requested();
+    const late = msg(MessageType.Update, 3);
+    relay.onMessage(bob, late); // arrives while alice builds the snapshot
+
+    const snapshot = msg(MessageType.Snapshot, 9);
+    relay.onMessage(alice, snapshot);
+
+    expect(storage.readAll()).toEqual([snapshot, late]);
+  });
+
+  it("is not broadcast", () => {
+    const { relay, alice, bob } = requested();
+    bob.sent = []; // forget the two updates bob already received
+
+    relay.onMessage(alice, msg(MessageType.Snapshot, 9));
+
+    expect(bob.sent).toEqual([]);
+  });
+
+  it("is dropped if nobody asked for it", () => {
+    const { storage, room, relay } = setup();
+    const alice = room.join("alice");
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+
+    relay.onMessage(alice, msg(MessageType.Snapshot, 9));
+
+    expect(storage.readAll()).toEqual([msg(MessageType.Update, 1)]);
+  });
+
+  it("is dropped if it comes from someone other than who we asked", () => {
+    const { storage, relay, bob } = requested();
+    const before = storage.readAll();
+
+    relay.onMessage(bob, msg(MessageType.Snapshot, 9));
+
+    expect(storage.readAll()).toEqual(before);
   });
 });

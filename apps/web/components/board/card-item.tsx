@@ -6,7 +6,7 @@ import { Title, Text } from "@/components/ui/typography";
 
 // only priorities worth noticing appear on the card face
 const SHOWN_PRIORITY = {
-  high: { label: "High", icon: ArrowUp, className: "text-foreground" },
+  high: { label: "High", icon: ArrowUp, className: " text-highlight-foreground" },
   urgent: { label: "Urgent", icon: ChevronsUp, className: "text-destructive" },
 } as const;
 

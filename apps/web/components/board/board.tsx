@@ -70,7 +70,7 @@ export function Board() {
     preview && activeId ? columnList.find((c) => preview[c.id]?.includes(activeId))?.id : undefined;
 
   const prefs = usePreferences();
-  const [addingTo, setAddingTo] = useState<ColumnId | null>(null); /// which column's Add card input is open
+  const [addingTo, setAddingTo] = useState<ColumnId | null>(null); // which column's Add card input is open
 
   const [query, setQuery] = useState("");
   const cleanQuery = query.trim().toLowerCase();
@@ -187,7 +187,6 @@ export function Board() {
           </div>
         )}
 
-        {/* sets the column as droppable target */}
         <DragDropProvider
           plugins={plugins}
           sensors={sensors}

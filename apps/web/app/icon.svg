@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Huddle mark: Sanzo Wada combination #302 (Antwerp Blue, Cream Yellow, Ecru) -->
   <style>
-    .a { fill: #d8bc7e; } .b { fill: #a7704d; } .c { fill: #007190; }
-    @media (prefers-color-scheme: dark) { .a { fill: #e3cc95; } .b { fill: #c08a66; } .c { fill: #7aaebf; } }
+    .a { fill: #fdbf68; } .b { fill: #c2ae93; } .c { fill: #007190; }
+    @media (prefers-color-scheme: dark) { .a { fill: #deae6d; } .b { fill: #ad9b83; } .c { fill: #7aaebf; } }
   </style>
   <circle class="a" cx="10" cy="20.5" r="7"/>
   <circle class="b" cx="22" cy="20.5" r="7"/>
