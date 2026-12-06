@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRelay } from "@/src/core/relay";
 import { MessageType } from "@/src/core/protocol";
-import { FakeRoom, MemoryStorage, msg } from "@/tests/fakes-helper";
+import { FakeRoom, MemoryStorage, msg } from "@/tests/core/fakes-helper";
 import type { Limits } from "@/src/core/types";
 
 function setup(limits: Partial<Limits> = {}) {

@@ -13,11 +13,7 @@ import {
   cardsMap,
 } from "@/lib/doc/cards";
 import { ada, fork, sync } from "@/tests/helpers";
-import {
-  DEFAULT_COLUMNS,
-  MAX_DESCRIPTION_LENGTH,
-  type ColumnId,
-} from "@/lib/schema";
+import { DEFAULT_COLUMNS, MAX_DESCRIPTION_LENGTH, type ColumnId } from "@/lib/schema";
 
 /** Titles of one status's cards, in display order. */
 function titles(doc: Y.Doc, status: ColumnId): string[] {

@@ -11,8 +11,13 @@ const GRACE_MS = 15 * 60 * 1000;
 export class Room extends DurableObject<Env> {
   private relay: Relay;
 
-  constructor(ctx: DurableObjectState, env: Env) {
+  constructor(
+    ctx: DurableObjectState,
+    env: Env,
+    private storage: DurableObjStorage,
+  ) {
     super(ctx, env);
+    this.storage = new DurableObjStorage(ctx.storage);
     this.relay = createRelay({
       storage: new DurableObjStorage(ctx.storage),
       broadcast: new DurableObjectBroadcaster(ctx),
@@ -46,7 +51,7 @@ export class Room extends DurableObject<Env> {
 
   async alarm() {
     if (this.ctx.getWebSockets().length === 0) {
-      await this.ctx.storage.deleteAll();
+      this.storage.deleteAll();
     }
   }
 }
