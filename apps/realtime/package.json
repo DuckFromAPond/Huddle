@@ -8,8 +8,9 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "types": "wrangler types",
+    "format": "prettier --write . --ignore-path ../../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../../.prettierignore"
   },
   "keywords": [],
   "author": "",
@@ -26,6 +27,7 @@
     "better-sqlite3@13.2.0": true
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.3",
     "prettier": "^3.10.1"
   }
 }

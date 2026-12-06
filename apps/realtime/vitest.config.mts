@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
 
 export default defineConfig({
   resolve: {
@@ -8,8 +9,16 @@ export default defineConfig({
     },
   },
   test: {
-    name: "unit",
-    environment: "node",
-    include: ["tests/**/*.test.ts"],
+    projects: [
+      {
+        extends: true, // inherit the alias
+        test: { name: "core", environment: "node", include: ["tests/core/**/*.test.ts"] },
+      },
+      {
+        extends: true,
+        plugins: [cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })],
+        test: { name: "cloudflare", include: ["tests/cloudflare/**/*.test.ts"] },
+      },
+    ],
   },
 });

@@ -4,5 +4,7 @@ out
 dist
 coverage
 .wrangler
+*.md
 wrangler.jsonc
+worker-configuration.d.ts
 package-lock.json
