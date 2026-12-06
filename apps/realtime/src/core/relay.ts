@@ -10,6 +10,7 @@ export interface RelayDeps {
 export interface Relay {
   onConnect(connection: Connection): void;
   onMessage(connection: Connection, bytes: Uint8Array): void;
+  onClose(connection: Connection): boolean;
 }
 
 export function createRelay(deps: RelayDeps): Relay {
@@ -55,6 +56,14 @@ export function createRelay(deps: RelayDeps): Relay {
         default:
           return; // empty, unknown, or not something a client may send
       }
+    },
+
+    onClose(connection) {
+      if (pending?.connectionID === connection.id) {
+        pending = null;
+      }
+
+      return broadcast.count() === 0;
     },
   };
 }

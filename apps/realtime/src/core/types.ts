@@ -11,7 +11,7 @@ export interface Storage {
   /** Snapshot first (if any), then updates in arrival order */
   readAll(): Uint8Array[];
   /** Keeps the  */
-  replaceWithSnapshot(snaptshot: Uint8Array, upTo: number): void;
+  replaceWithSnapshot(snapshot: Uint8Array, upTo: number): void;
   /** Number of updates since the last snapshot */
   count(): number;
   deleteAll(): void;

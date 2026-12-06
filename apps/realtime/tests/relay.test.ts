@@ -231,3 +231,37 @@ describe("snapshot", () => {
     expect(storage.readAll()).toEqual(before);
   });
 });
+
+describe("onClose", () => {
+  it("reports an empty room when the last connection leaves", () => {
+    const { room, relay } = setup();
+    const alice = room.join("alice");
+
+    room.leave(alice);
+    expect(relay.onClose(alice)).toBe(true);
+  });
+
+  it("reports an occupied room while others remain", () => {
+    const { room, relay } = setup();
+    const alice = room.join("alice");
+    room.join("bob");
+
+    room.leave(alice);
+    expect(relay.onClose(alice)).toBe(false);
+  });
+
+  it("re-requests a snapshot from someone else if the asked client leaves", () => {
+    const { room, relay } = setup({ snapshotAfter: 2 });
+    const alice = room.join("alice");
+    const bob = room.join("bob");
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    relay.onMessage(alice, msg(MessageType.Update, 2)); // request goes to alice
+
+    room.leave(alice);
+    relay.onClose(alice);
+    bob.sent = [];
+    relay.onMessage(bob, msg(MessageType.Update, 3)); // log is still long
+
+    expect(bob.sent).toEqual([msg(MessageType.SnapshotRequest)]);
+  });
+});
