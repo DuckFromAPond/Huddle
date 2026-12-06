@@ -4,4 +4,5 @@ out
 dist
 coverage
 .wrangler
+wrangler.jsonc
 package-lock.json
