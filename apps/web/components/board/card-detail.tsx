@@ -76,22 +76,26 @@ function describe(e: CardEvent, doc: Y.Doc): React.ReactNode {
     case "status":
       return (
         <>
-          moved this card from <span className="text-primary">{columnName(doc, e.from)}</span> to{" "}
-          <span className="text-primary">{columnName(doc, e.to)}</span>
+          moved this card from{" "}
+          <span className="font-medium text-foreground">{columnName(doc, e.from)}</span> to{" "}
+          <span className="font-medium text-foreground">{columnName(doc, e.to)}</span>
         </>
       );
     case "priority":
       return (
         <>
           set priority to{" "}
-          <span className="text-primary">{PRIORITY_LABELS[e.to as Priority] ?? e.to}</span>
+          <span className="font-medium text-foreground">
+            {PRIORITY_LABELS[e.to as Priority] ?? e.to}
+          </span>
         </>
       );
     case "renamed":
       return (
         <>
-          renamed this card from <span className="text-primary"> &quot;{e.from}&quot; </span> to{" "}
-          <span className="text-primary">&quot;{e.to}&quot;</span>
+          renamed this card from{" "}
+          <span className="font-medium text-foreground"> &quot;{e.from}&quot; </span> to{" "}
+          <span className="font-medium text-foreground">&quot;{e.to}&quot;</span>
         </>
       );
     case "comment":

@@ -145,7 +145,7 @@ export function BoardDock({
       <div
         role="group"
         aria-label="Board tools"
-        className="pointer-events-auto rounded-xl border bg-background/90 p-1 shadow-md backdrop-blur"
+        className="pointer-events-auto rounded-xl border bg-card/90 p-1 shadow-md backdrop-blur"
       >
         <TooltipProvider delay={150}>
           <HoverGroup className="flex items-center gap-1" highlightClassName="bg-secondary-hover">

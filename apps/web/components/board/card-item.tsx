@@ -1,4 +1,5 @@
-import { ArrowUp, ChevronsUp } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleAlert, Minus } from "lucide-react";
+
 import { PRIORITY_LABELS } from "@/lib/schema";
 import type { Card } from "@/lib/schema";
 import { cn } from "@/lib/utils";
@@ -6,8 +7,10 @@ import { Title, Text } from "@/components/ui/typography";
 
 // only priorities worth noticing appear on the card face
 const SHOWN_PRIORITY = {
-  high: { label: "High", icon: ArrowUp, className: " text-highlight-foreground" },
-  urgent: { label: "Urgent", icon: ChevronsUp, className: "text-destructive" },
+  low: { icon: ArrowDown, className: "text-muted-foreground" },
+  medium: { icon: Minus, className: "text-foreground" },
+  high: { icon: ArrowUp, className: "text-highlight-text" },
+  urgent: { icon: CircleAlert, className: "text-destructive" },
 } as const;
 
 /** The compact card in a column (used in sortable-card). */
@@ -18,12 +21,12 @@ export function CardItem({ card }: { card: Card }) {
       : null;
 
   return (
-    <article className="grid gap-2 rounded-lg bg-card p-3 shadow-xs transition-[box-shadow] duration-150 ease-out hover:shadow-md motion-reduce:transition-none dark:ring-1 dark:ring-white/5 in-data-compact:gap-1 in-data-compact:p-2">
+    <article className="grid gap-2 rounded-lg bg-card p-3 shadow-xs transition-[box-shadow] duration-150 ease-out hover:shadow-md motion-reduce:transition-none dark:ring-1 dark:ring-border in-data-compact:gap-1 in-data-compact:p-2">
       <Title
         as="h3"
         className={cn(
           "line-clamp-3 text-sm break-words",
-          card.status === "done" && "text-foreground/60",
+          card.status === "done" && "text-muted-foreground",
         )}
       >
         {card.title || "Untitled"}

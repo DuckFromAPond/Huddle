@@ -8,6 +8,7 @@ import { useCanEdit, useProject } from "@/context/proj-context";
 import { useProjectTitle } from "@/hooks/use-project-title";
 import { MAX_TITLE_LENGTH } from "@/lib/schema";
 import { setProjectTitle } from "@/lib/doc/project";
+import { ShareButton } from "@/components/board/share-button";
 
 function ProjectTitle() {
   const { doc } = useProject();
@@ -17,10 +18,15 @@ function ProjectTitle() {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const style = "max-w-xs truncate font-display text-sm font-medium";
-  if (!canEdit) return <span className={style}>{title}</span>;
+  if (!canEdit) {
+    return <span className={style}>{title}</span>;
+  }
 
   function finish(value?: string) {
-    if (value !== undefined) setProjectTitle(doc, value); // empty -> ignored, old name stays
+    if (value !== undefined) {
+      setProjectTitle(doc, value); // empty -> ignored, old name stays
+    }
+
     setEditing(false);
     requestAnimationFrame(() => buttonRef.current?.focus());
   }
@@ -71,7 +77,7 @@ function ProjectTitle() {
 export function BoardTopbar() {
   return (
     <div className="flex min-w-0 shrink-0 items-start justify-between p-3">
-      <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-card py-1 pr-3 pl-1 shadow-sm backdrop-blur">
+      <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-card/90 py-1 pr-3 pl-1 shadow-sm backdrop-blur">
         <Link
           href="/projects"
           aria-label="Back to your projects"
@@ -84,8 +90,9 @@ export function BoardTopbar() {
         <ProjectTitle />
       </div>
 
-      <div className="flex items-center p-1">
+      <div className="flex items-center p-1 gap-4">
         <IdentityMenu />
+        <ShareButton onExport={() => console.log("export")} />
       </div>
     </div>
   );

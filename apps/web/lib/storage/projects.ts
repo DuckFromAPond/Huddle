@@ -22,7 +22,7 @@ import { getColumns } from "@/lib/doc/columns";
 import { type Author } from "@/lib/schema";
 
 // BROWSER ONLY. Call these from client components (inside useEffect),
-// never during server rendering since IndexedDB does not exist on the server.
+// never during server rendering since IndexedDB does not exist on the server
 const DB_PREFIX = "huddle-project-";
 const dbName = (id: string) => `${DB_PREFIX}${id}`;
 
@@ -89,7 +89,7 @@ export async function openProject(id: string, options: OpenOptions = {}): Promis
     upsertProject({ id, title, counts, ...(touch && { updatedAt: Date.now() }) });
   };
 
-  // Attached only AFTER whenSynced, so loading from disk is never counted as an edit.
+  // Attached only AFTER whenSynced, so loading from disk is never counted as an edit
   const onUpdate = () => {
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -105,7 +105,7 @@ export async function openProject(id: string, options: OpenOptions = {}): Promis
     upgradeSchema(doc);
   }
 
-  // set listener to call onUpdate when the doc is updated
+  // listener to call onUpdate when the doc is updated
   doc.on("update", onUpdate);
 
   if (existedLocally && !getProjectSummary(id)?.counts) {
@@ -116,11 +116,10 @@ export async function openProject(id: string, options: OpenOptions = {}): Promis
     markProjectOpened(id);
   }
 
-  // callback func to write update to local storage
+  // callback func to write update to local storage (clear timeout and writeIndex immediately)
   const flushIndex = () => {
     if (timer === undefined) return;
 
-    // clear timeout and just write immediately
     clearTimeout(timer);
     writeIndex();
   };
@@ -197,37 +196,43 @@ export async function deleteProject(id: string): Promise<void> {
   await clearDocument(dbName(id));
 }
 
-/**
- * The index is only a cache and can lose entries (cross-tab write race, cleared storage).
- * Rebuild an entry for every project that exists in IndexedDB but is missing from the index.
- */
+/** List every project id that has an IndexedDB database. */
+async function listProjectIds(): Promise<string[]> {
+  return (await indexedDB.databases())
+    .map((db) => db.name)
+    .filter((name): name is string => !!name && name.startsWith(DB_PREFIX))
+    .map((name) => name.slice(DB_PREFIX.length));
+}
+
+/** Opens and closes a project just to rebuild its list entry (opening writes the entry). */
+async function rebuildEntry(id: string) {
+  const project = await openProject(id, { markOpened: false });
+  await project.close();
+}
+
+/** Re-adds projects that exist in IndexedDB but are missing from the project list
+ * (the list is a copy that can fall out of sync). */
+async function rebuildMissingEntries() {
+  if (typeof indexedDB === "undefined" || !("databases" in indexedDB)) return;
+
+  for (const id of await listProjectIds()) {
+    if (getProjectSummary(id)) continue;
+
+    try {
+      await rebuildEntry(id);
+    } catch (err) {
+      // one broken database shouldn't stop the others
+      console.warn(`couldn't rebuild index entry for ${id}`, err);
+    }
+  }
+}
+
 export function reconcileIndex(): Promise<void> {
   // one run at a time (strict mode runs effects twice)
-  reconciling ??= (async () => {
-    if (typeof indexedDB === "undefined" || !("databases" in indexedDB)) return;
-
-    const ids = (await indexedDB.databases())
-      .map((db) => db.name)
-      .filter((name): name is string => !!name && name.startsWith(DB_PREFIX))
-      .map((name) => name.slice(DB_PREFIX.length));
-
-    for (const id of ids) {
-      if (getProjectSummary(id)) continue;
-
-      try {
-        // openProject rebuilds the missing entry itself (writeIndex(false) when there are no counts)
-        // an uninitialized database writes nothing and is just closed again
-        const project = await openProject(id, { markOpened: false });
-        await project.close();
-      } catch {
-        // one broken database shouldn't stop the others
-      }
-    }
-  })()
-    .catch(() => {})
+  reconciling ??= rebuildMissingEntries()
+    .catch((err) => console.warn("reconcileIndex failed", err))
     .finally(() => {
       reconciling = undefined;
     });
-
   return reconciling;
 }

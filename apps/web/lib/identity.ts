@@ -78,19 +78,18 @@ export function subscribeIdentity(cb: () => void): () => void {
 // ---------- Get / Set ----------
 
 export function setIdentity(identity: Author): void {
-  // user input
   const user: Author = {
     id: identity.id || nanoid(),
     name: identity.name.trim().slice(0, MAX_NAME_LENGTH) || "Guest",
     color: identity.color,
   };
 
-  fallback = user; // always, so a rename still works without storage
+  fallback = user; // sets the global fallback, so a rename still works without storage
 
   try {
     store()?.setItem(KEY, JSON.stringify(user));
   } catch {
-    // storage blocked: the name lasts for this page only
+    // storage blocked, the name lasts for this page only
   }
 
   // set changed event after setting identity
@@ -103,12 +102,10 @@ export function setIdentity(identity: Author): void {
 export function getIdentity(): Author {
   const saved = parseIdentity(getIdentitySnapshot());
 
-  // get existing identity
   if (saved) {
     return saved;
   }
 
-  // set up initial identity
   const identity: Author = {
     id: nanoid(),
     name: `Guest ${Math.floor(1000 + Math.random() * 9000)}`,

@@ -11,6 +11,7 @@ import { Loader2 } from "lucide-react";
 import { BoardTopbar } from "@/components/board/board-topbar";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/hooks/use-preferences";
+import { SyncSessionProvider } from "@/context/sync-context";
 
 export default function BoardPage() {
   const { id } = useParams<{ id: string }>();
@@ -64,22 +65,24 @@ export default function BoardPage() {
 
   return (
     <ProjectProvider value={state.project}>
-      <div
-        className={cn(
-          "flex h-svh flex-col",
-          prefs.dotBackground &&
-            "bg-[radial-gradient(var(--color-border)_1px,transparent_0)] bg-size-[18px_18px]",
-        )}
-      >
-        <BoardTopbar />
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="flex min-h-0 flex-1 flex-col focus:outline-none"
+      <SyncSessionProvider>
+        <div
+          className={cn(
+            "flex h-svh flex-col",
+            prefs.dotBackground &&
+              "bg-[radial-gradient(var(--color-border)_1px,transparent_0)] bg-size-[18px_18px]",
+          )}
         >
-          <Board />
-        </main>
-      </div>
+          <BoardTopbar />
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex min-h-0 flex-1 flex-col focus:outline-none"
+          >
+            <Board />
+          </main>
+        </div>
+      </SyncSessionProvider>
     </ProjectProvider>
   );
 }

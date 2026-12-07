@@ -38,7 +38,7 @@ function ColumnPreview({ counts }: { counts?: Partial<Record<ColumnId, number>> 
                 height={7}
                 rx={2}
                 className={
-                  col === DEFAULT_COLUMNS.length - 1 ? "fill-primary/50" : "fill-background"
+                  col === DEFAULT_COLUMNS.length - 1 ? "fill-primary/50" : "fill-foreground/15"
                 }
               />
             ))}
@@ -65,9 +65,9 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
     // stretched-link card: the heading link's ::after covers the card, so future
     // actions (star, archive menu) can sit above it as separate buttons
     <article
-      className="@container relative grid gap-3 rounded-xl border bg-card p-3
-             transition-[border-color,box-shadow,translate] duration-150 ease-out
-             has-[a:hover]:-translate-y-0.5 has-[a:hover]:border-input has-[a:hover]:shadow-md
+      className="@container relative grid gap-3 rounded-xl bg-card p-3
+             transition-[box-shadow,translate] duration-150 ease-out
+             has-[a:hover]:-translate-y-0.5 has-[a:hover]:shadow-md
              has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring
              motion-reduce:transition-none motion-reduce:has-[a:hover]:translate-y-0"
     >

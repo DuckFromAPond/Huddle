@@ -1,7 +1,6 @@
 /** Per-device board preferences, stored like the identity (localStorage + change event). */
-
 export interface Preferences {
-  dotBackground: boolean; // Magic UI dot pattern behind the columns
+  dotBackground: boolean; // dot pattern behind the columns
   compactCards: boolean; // tighter card padding, smaller gaps
   cardTilt: boolean; // cards lean into sideways movement while dragged
 }
@@ -29,14 +28,17 @@ export function parsePreferences(raw: string | null): Preferences {
   }
 
   try {
-    const v = JSON.parse(raw) as Partial<Record<keyof Preferences, unknown>>;
-    // keep only known keys with the right type; anything else falls back to the default
+    const pref = JSON.parse(raw) as Partial<Record<keyof Preferences, unknown>>;
     return {
       dotBackground:
-        typeof v.dotBackground === "boolean" ? v.dotBackground : DEFAULT_PREFERENCES.dotBackground,
+        typeof pref.dotBackground === "boolean"
+          ? pref.dotBackground
+          : DEFAULT_PREFERENCES.dotBackground,
       compactCards:
-        typeof v.compactCards === "boolean" ? v.compactCards : DEFAULT_PREFERENCES.compactCards,
-      cardTilt: typeof v.cardTilt === "boolean" ? v.cardTilt : DEFAULT_PREFERENCES.cardTilt,
+        typeof pref.compactCards === "boolean"
+          ? pref.compactCards
+          : DEFAULT_PREFERENCES.compactCards,
+      cardTilt: typeof pref.cardTilt === "boolean" ? pref.cardTilt : DEFAULT_PREFERENCES.cardTilt,
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -58,7 +60,10 @@ export function subscribePreferences(cb: () => void): () => void {
   };
 }
 
-export function setPreference<K extends keyof Preferences>(key: K, value: Preferences[K]): void {
+export function setPreference<Key extends keyof Preferences>(
+  key: Key,
+  value: Preferences[Key],
+): void {
   const next = { ...parsePreferences(getPreferencesSnapshot()), [key]: value };
   try {
     store()?.setItem(KEY, JSON.stringify(next));

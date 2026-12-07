@@ -47,6 +47,7 @@
   --color-sidebar: var(--sidebar);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-highlight-text: var(--highlight-text);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
@@ -78,7 +79,7 @@
   --radius: 0.375rem; /* 6px */
   --topbar-height: 3.5rem;
 
-  --background: oklch(0.975 0.004 85); /* #f8f7f4 */
+  --background: oklch(0.96 0.005 85);
   --foreground: oklch(0.25 0.008 75); /* #24211d, 14.9:1 on background */
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
@@ -89,20 +90,22 @@
   --primary-foreground: oklch(1 0 0);
   --primary-hover: color-mix(in oklab, var(--primary), black 15%);
 
-  --secondary: oklch(0.925 0.006 85);
+  --secondary: oklch(0.91 0.005 85);
   --secondary-foreground: var(--foreground);
   --secondary-hover: color-mix(in oklab, var(--secondary), black 8%);
-  --muted: oklch(0.935 0.006 85);
+  --muted: oklch(0.95 0.005 85);
   --muted-foreground: oklch(0.5 0.01 75); /* #67635d, 5.6:1 on background, 5.0:1 on muted */
   --accent: oklch(0.92 0.03 220); /* #d0eaf3, hover / selected fill */
   --accent-foreground: oklch(0.42 0.085 225); /* #00566e, 6.6:1 on accent */
+
   --highlight: oklch(0.844 0.126 73.9); /* Cream Yellow #fdbf68, priority / attention fill */
   --highlight-foreground: var(--foreground); /* 9.8:1 on highlight */
+  --highlight-text: oklch(0.52 0.11 70);
 
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.53 0.19 27);
   --destructive-foreground: oklch(0.985 0 0);
 
-  --border: oklch(0.88 0.006 85); /* decorative dividers (no contrast requirement) */
+  --border: oklch(0.88 0.005 85); /* decorative dividers (no contrast requirement) */
   --input: oklch(0.62 0.008 75); /* #898581 - field outlines, 3.4:1 on background, 3.6:1 on cards */
 
   --ring: var(--primary);
@@ -112,9 +115,9 @@
   --chart-2: oklch(0.6 0.1 200); /* Green Blue */
   --chart-3: oklch(0.574 0.084 40); /* Sudan Brown */
   --chart-4: oklch(0.423 0.113 290.6); /* Violet */
-  --chart-5: oklch(0.82 0.08 85); /* Ivory Buff (darkened) */
+  --chart-5: oklch(0.68 0.08 85); /* Ivory Buff (darkened) */
 
-  --sidebar: oklch(0.955 0.006 85);
+  --sidebar: oklch(0.935 0.005 85);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
@@ -152,16 +155,17 @@
     white 15%
   ); /* light primary: hover goes lighter */
 
-  --secondary: oklch(0.28 0.006 75);
+  --secondary: oklch(0.31 0.006 75);
   --secondary-hover: color-mix(in oklab, var(--secondary), white 8%);
-  --muted: oklch(0.28 0.006 75);
+  --muted: oklch(0.27 0.006 75);
   --muted-foreground: oklch(0.68 0.008 75); /* #9b9893, 6.1:1 on background, 5.6:1 on cards */
   --accent: oklch(0.3 0.025 220);
   --accent-foreground: oklch(0.84 0.04 215); /* #aed2db, 8.4:1 on accent */
   --highlight: oklch(0.78 0.1 74); /* softened Cream Yellow #deae6d */
   --highlight-foreground: oklch(0.21 0.006 75); /* 8.7:1 on highlight */
+  --highlight-text: var(--highlight);
 
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: oklch(0.7 0.13 35);
   --destructive-foreground: oklch(0.21 0.006 75);
 
   --border: oklch(1 0 0 / 8%);

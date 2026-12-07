@@ -45,7 +45,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                   aria-expanded={recentOpen}
                   aria-controls={recentListId}
                   onClick={() => setRecentOpen((open) => !open)}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg py-2.5 pr-2 pl-3 text-sm text-sidebar-foreground/70"
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg py-2.5 pr-2 pl-3 text-sm text-muted-foreground"
                 >
                   <ChevronRight
                     aria-hidden="true"
@@ -67,14 +67,14 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                       <Link
                         href={`/projects/${project.id}`}
                         data-hover-item
-                        className="block truncate rounded-lg px-2 py-1.5 text-sm text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                        className="block truncate rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:text-sidebar-foreground"
                       >
                         {project.title}
                       </Link>
                     </li>
                   ))}
                   {!loading && recent.length === 0 && (
-                    <li className="px-2 py-1.5 text-sm text-sidebar-foreground/50">
+                    <li className="px-2 py-1.5 text-sm text-muted-foreground">
                       Projects you open show up here
                     </li>
                   )}
@@ -90,7 +90,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
               type="button"
               data-hover-item
               onClick={openSettings}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground/70"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-muted-foreground"
             >
               <Settings className="size-4 shrink-0" aria-hidden="true" />
               Settings
