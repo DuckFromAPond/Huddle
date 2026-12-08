@@ -222,6 +222,7 @@ async function rebuildMissingEntries() {
       await rebuildEntry(id);
     } catch (err) {
       // one broken database shouldn't stop the others
+      // eslint-disable-next-line no-console -- for debugging
       console.warn(`couldn't rebuild index entry for ${id}`, err);
     }
   }
@@ -230,6 +231,7 @@ async function rebuildMissingEntries() {
 export function reconcileIndex(): Promise<void> {
   // one run at a time (strict mode runs effects twice)
   reconciling ??= rebuildMissingEntries()
+    // eslint-disable-next-line no-console -- for debugging
     .catch((err) => console.warn("reconcileIndex failed", err))
     .finally(() => {
       reconciling = undefined;
