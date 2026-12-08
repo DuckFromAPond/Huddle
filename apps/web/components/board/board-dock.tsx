@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, X } from "lucide-react";
 import { useProject } from "@/context/proj-context";
-import { exportProject, getProjectTitle, ImportError } from "@/lib/doc/project";
+import { getProjectTitle, ImportError } from "@/lib/doc/project";
 import { importProject, deleteProject } from "@/lib/storage/projects";
 import { getIdentity } from "@/lib/identity";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import {
   AlertDialogFooter,
 } from "@/components/ui/alert-dialog";
 import { motion, useReducedMotion } from "motion/react";
+import { downloadProject } from "@/lib/doc/download";
 
 /** Floating bar at the bottom of the board: ☰ menu, Add card, Search. */
 export function BoardDock({
@@ -97,24 +98,6 @@ export function BoardDock({
     return () => clearTimeout(t);
   }, [error]);
 
-  function handleExport() {
-    const title = getProjectTitle(doc) ?? "project";
-    const slug =
-      title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "") || "project";
-    const blob = new Blob([JSON.stringify(exportProject(doc), null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${slug}.huddle.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000); // give the download a moment to start
-  }
-
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = ""; // lets the same file be picked again
@@ -152,7 +135,7 @@ export function BoardDock({
             <BoardMenu
               currentId={id}
               onImport={() => fileRef.current?.click()}
-              onExport={handleExport}
+              onExport={() => downloadProject(doc)}
               onDelete={() => setConfirmDelete(true)}
             />
 

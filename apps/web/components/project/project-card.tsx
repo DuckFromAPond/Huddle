@@ -65,7 +65,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
     // stretched-link card: the heading link's ::after covers the card, so future
     // actions (star, archive menu) can sit above it as separate buttons
     <article
-      className="@container relative grid gap-3 rounded-xl bg-card p-3
+      className="@container relative grid gap-3 rounded-xl bg-card p-3 shadow-sm
              transition-[box-shadow,translate] duration-150 ease-out
              has-[a:hover]:-translate-y-0.5 has-[a:hover]:shadow-md
              has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring

@@ -1,4 +1,3 @@
-// components/layout/app-sidebar.tsx
 "use client";
 
 import { useId, useState } from "react";
@@ -12,10 +11,12 @@ import { useRecentProjects } from "@/hooks/use-recent-projects";
 import { HoverGroup } from "@/components/layout/hover-group";
 import { useOpenSettings } from "@/components/settings/settings-dialog";
 
+const MAX_RECENTS = 8;
+
 /** Navigation for the dashboard pages. Not used on the board, which has a dock. */
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
-  const { loading, recent } = useRecentProjects();
+  const { loading, recent } = useRecentProjects(MAX_RECENTS);
 
   const [recentOpen, setRecentOpen] = useState(true);
   const recentListId = useId();
@@ -45,7 +46,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                   aria-expanded={recentOpen}
                   aria-controls={recentListId}
                   onClick={() => setRecentOpen((open) => !open)}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg py-2.5 pr-2 pl-3 text-sm text-muted-foreground"
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg py-2.5 pr-2 pl-3 text-sm text-muted-foreground hover:text-sidebar-foreground"
                 >
                   <ChevronRight
                     aria-hidden="true"
@@ -74,7 +75,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                     </li>
                   ))}
                   {!loading && recent.length === 0 && (
-                    <li className="px-2 py-1.5 text-sm text-muted-foreground">
+                    <li className="px-2 py-1.5 text-sm text-muted-foreground/70 select-none">
                       Projects you open show up here
                     </li>
                   )}

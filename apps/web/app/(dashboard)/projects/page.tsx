@@ -120,7 +120,7 @@ export default function ProjectsPage() {
     return (
       <EmptyState
         title="Start your first project"
-        description="Boards live on this device. Share a link to collaborate."
+        description="Boards live on this device. Create one to get started"
         action={actions}
       />
     );

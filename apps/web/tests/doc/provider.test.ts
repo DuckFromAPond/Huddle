@@ -3,6 +3,7 @@ import * as Y from "yjs";
 import { createSyncProvider, type SyncStatus } from "@/lib/sync/provider";
 import { MessageType, frame } from "@/lib/sync/protocol";
 
+/** Stands in for a WebSocket. Tests drive it with open() / receive() / drop(). */
 class FakeSocket {
   readyState = 0;
   binaryType = "blob";
@@ -155,7 +156,7 @@ describe("SyncProvider", () => {
     doc.getMap("meta").set("title", "Offline edit");
     vi.advanceTimersByTime(1_000);
     expect(sockets).toHaveLength(2);
-    expect(provider.status).toBe("connecting");
+    expect(provider.status).toBe("offline");
 
     socket().open();
     const copy = new Y.Doc();
@@ -173,5 +174,43 @@ describe("SyncProvider", () => {
 
     doc.getMap("meta").set("title", "after");
     expect(socket().sent).toEqual([]);
+  });
+
+  describe("browser offline / online", () => {
+    let fakeWindow: EventTarget;
+    beforeEach(() => {
+      fakeWindow = new EventTarget();
+      vi.stubGlobal("window", fakeWindow);
+      vi.stubGlobal("navigator", { onLine: true });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("doesn't retry while the browser is offline", () => {
+      const { sockets, socket } = setup();
+      socket().open();
+      vi.stubGlobal("navigator", { onLine: false });
+      socket().drop();
+      vi.advanceTimersByTime(60_000);
+      expect(sockets).toHaveLength(1);
+    });
+
+    it("reconnects immediately when the browser comes back online", () => {
+      const { sockets, socket } = setup();
+      socket().open();
+      vi.stubGlobal("navigator", { onLine: false });
+      socket().drop();
+
+      vi.stubGlobal("navigator", { onLine: true });
+      fakeWindow.dispatchEvent(new Event("online"));
+      expect(sockets).toHaveLength(2);
+    });
+
+    it("stops listening for online after destroy", () => {
+      const { sockets, socket, provider } = setup();
+      socket().open();
+      provider.destroy();
+      fakeWindow.dispatchEvent(new Event("online"));
+      expect(sockets).toHaveLength(1);
+    });
   });
 });

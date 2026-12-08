@@ -66,6 +66,7 @@ export function AddCard({
         name="title"
         autoFocus
         autoComplete="off"
+        className="bg-card"
         aria-label={`New card in ${columnName(doc, status)}`}
         placeholder="Card title"
         onKeyDown={(e) => {
