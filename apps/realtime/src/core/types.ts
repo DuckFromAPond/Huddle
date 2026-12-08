@@ -3,6 +3,7 @@ export interface Connection {
   id: string;
   /** for passing along local board */
   send(bytes: Uint8Array): void;
+  close(code: number, reason: string): void;
 }
 
 /** Where the room's encrypted log lives */
@@ -24,6 +25,12 @@ export interface Broadcaster {
 }
 
 export interface Limits {
-  maxMessageBytes: number; // reject anything bigger
-  snapshotAfter: number;
+  maxMessageBytes: number; // updates and awareness
+  maxSnapshotBytes: number; // snapshots can be much bigger than one update
+  snapshotAfter: number; // ask for a snapshot once the log has this many updates
+  snapshotTimeoutMs: number; // ask someone else if no snapshot arrives in time
+  maxConnections: number;
+  maxMessagesPerWindow: number;
+  windowMs: number;
+  maxLogEntries: number; // hard cap: well above snapshotAfter
 }

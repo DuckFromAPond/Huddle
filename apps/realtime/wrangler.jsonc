@@ -1,9 +1,13 @@
 {
   "name": "huddle-relay",
   "main": "src/index.ts",
+  "vars": {
+    "ALLOWED_ORIGINS": "http://localhost:3000"
+  },
   "compatibility_date": "2026-12-01",
   "durable_objects": {
     "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+  
 }

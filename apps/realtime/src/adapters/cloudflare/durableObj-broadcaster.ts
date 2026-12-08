@@ -4,7 +4,7 @@ import type { Broadcaster, Connection } from "@/src/core/types";
 export function toConnection(ws: WebSocket): Connection {
   const { id } = ws.deserializeAttachment() as { id: string };
 
-  return { id, send: (bytes) => ws.send(bytes) };
+  return { id, send: (bytes) => ws.send(bytes), close: (code, reason) => ws.close(code, reason) };
 }
 
 export class DurableObjectBroadcaster implements Broadcaster {

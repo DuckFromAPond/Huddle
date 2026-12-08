@@ -1,18 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { createRelay } from "@/src/core/relay";
-import { MessageType } from "@/src/core/protocol";
 import { FakeRoom, MemoryStorage, msg } from "@/tests/core/fakes-helper";
 import type { Limits } from "@/src/core/types";
+import { CloseCode, MessageType } from "@/src/core/protocol";
 
 function setup(limits: Partial<Limits> = {}) {
   const storage = new MemoryStorage();
   const room = new FakeRoom();
+  const clock = { t: 0 };
   const relay = createRelay({
     storage,
     broadcast: room,
-    limits: { maxMessageBytes: 1024, snapshotAfter: 200, ...limits },
+    now: () => clock.t,
+    limits: {
+      maxMessageBytes: 1024,
+      maxSnapshotBytes: 4096,
+      snapshotAfter: 200,
+      snapshotTimeoutMs: 30_000,
+      maxConnections: 50,
+      maxMessagesPerWindow: 100,
+      windowMs: 1000,
+      maxLogEntries: 2000,
+      ...limits,
+    },
   });
-  return { storage, room, relay };
+  return { storage, room, relay, clock };
 }
 
 describe("UPDATE", () => {
@@ -263,5 +275,211 @@ describe("onClose", () => {
     relay.onMessage(bob, msg(MessageType.Update, 3)); // log is still long
 
     expect(bob.sent).toEqual([msg(MessageType.SnapshotRequest)]);
+  });
+});
+
+describe("connection cap", () => {
+  it("lets clients join up to maxConnections", () => {
+    const { room, relay } = setup({ maxConnections: 2 });
+    expect(relay.onConnect(room.join("alice"))).toBe(true);
+    expect(relay.onConnect(room.join("bob"))).toBe(true);
+  });
+
+  it("refuses the client past maxConnections and sends it nothing", () => {
+    const { room, relay } = setup({ maxConnections: 2 });
+    relay.onConnect(room.join("alice"));
+    relay.onConnect(room.join("bob"));
+
+    const carol = room.join("carol"); // count() is now 3, like the adapter after acceptWebSocket
+    expect(relay.onConnect(carol)).toBe(false);
+    expect(carol.sent).toEqual([]);
+  });
+});
+
+describe("rate limit", () => {
+  it("closes a client that sends more than maxMessagesPerWindow", () => {
+    const { storage, room, relay } = setup({ maxMessagesPerWindow: 3, windowMs: 1000 });
+    const alice = room.join("alice");
+    const bob = room.join("bob");
+
+    for (let i = 0; i < 3; i++) relay.onMessage(alice, msg(MessageType.Update, i));
+    expect(alice.closed).toBeNull();
+
+    relay.onMessage(alice, msg(MessageType.Update, 99));
+
+    expect(alice.closed?.code).toBe(CloseCode.RateLimited);
+    expect(storage.count()).toBe(3); // the 4th was dropped
+    expect(bob.sent).toHaveLength(3); // and not forwarded
+  });
+
+  it("counts awareness messages too", () => {
+    const { room, relay } = setup({ maxMessagesPerWindow: 2 });
+    const alice = room.join("alice");
+
+    relay.onMessage(alice, msg(MessageType.Awareness, 1));
+    relay.onMessage(alice, msg(MessageType.Awareness, 2));
+    relay.onMessage(alice, msg(MessageType.Awareness, 3));
+
+    expect(alice.closed?.code).toBe(CloseCode.RateLimited);
+  });
+
+  it("starts a fresh count after windowMs", () => {
+    const { storage, room, relay, clock } = setup({ maxMessagesPerWindow: 2, windowMs: 1000 });
+    const alice = room.join("alice");
+
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    relay.onMessage(alice, msg(MessageType.Update, 2));
+    clock.t = 1000;
+    relay.onMessage(alice, msg(MessageType.Update, 3));
+
+    expect(alice.closed).toBeNull();
+    expect(storage.count()).toBe(3);
+  });
+
+  it("counts each client separately", () => {
+    const { room, relay } = setup({ maxMessagesPerWindow: 2 });
+    const alice = room.join("alice");
+    const bob = room.join("bob");
+
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    relay.onMessage(alice, msg(MessageType.Update, 2));
+    relay.onMessage(bob, msg(MessageType.Update, 3));
+
+    expect(bob.closed).toBeNull();
+  });
+
+  it("forgets a client's count when it disconnects", () => {
+    const { room, relay } = setup({ maxMessagesPerWindow: 2 });
+    const alice = room.join("alice");
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    relay.onMessage(alice, msg(MessageType.Update, 2));
+    room.leave(alice);
+    relay.onClose(alice);
+
+    const again = room.join("alice"); // same id, new connection
+    relay.onMessage(again, msg(MessageType.Update, 3));
+
+    expect(again.closed).toBeNull();
+  });
+});
+
+describe("log cap", () => {
+  // snapshotAfter 2 → alice is asked at 2 updates and never answers
+  function ignoredRequest() {
+    const ctx = setup({ snapshotAfter: 2, maxLogEntries: 5 });
+    const alice = ctx.room.join("alice");
+    const bob = ctx.room.join("bob");
+    for (let i = 0; i < 5; i++) ctx.relay.onMessage(alice, msg(MessageType.Update, i));
+    return { ...ctx, alice, bob };
+  }
+
+  it("drops updates once the log reaches maxLogEntries without a snapshot", () => {
+    const { storage, relay, bob } = ignoredRequest();
+    relay.onMessage(bob, msg(MessageType.Update, 42));
+    expect(storage.count()).toBe(5);
+  });
+
+  it("closes the sender of the dropped update", () => {
+    const { relay, bob } = ignoredRequest();
+    relay.onMessage(bob, msg(MessageType.Update, 42));
+    expect(bob.closed?.code).toBe(CloseCode.TryLater);
+  });
+
+  it("accepts updates again after the snapshot arrives", () => {
+    const { storage, relay, alice, bob } = ignoredRequest();
+    relay.onMessage(alice, msg(MessageType.Snapshot, 9));
+    relay.onMessage(bob, msg(MessageType.Update, 42));
+    expect(storage.readAll().at(-1)).toEqual(msg(MessageType.Update, 42));
+  });
+});
+
+describe("oversized snapshot", () => {
+  function requested(limits: Partial<Limits>) {
+    const ctx = setup({ snapshotAfter: 2, ...limits });
+    const alice = ctx.room.join("alice");
+    const bob = ctx.room.join("bob");
+    ctx.relay.onMessage(alice, msg(MessageType.Update, 1));
+    ctx.relay.onMessage(alice, msg(MessageType.Update, 2));
+    return { ...ctx, alice, bob };
+  }
+
+  function bytesOf(type: MessageType, length: number) {
+    const b = new Uint8Array(length);
+    b[0] = type;
+    return b;
+  }
+
+  it("accepts a snapshot bigger than maxMessageBytes but within maxSnapshotBytes", () => {
+    const { storage, relay, alice } = requested({ maxMessageBytes: 16, maxSnapshotBytes: 64 });
+    const snapshot = bytesOf(MessageType.Snapshot, 32);
+
+    relay.onMessage(alice, snapshot);
+
+    expect(storage.readAll()).toEqual([snapshot]);
+  });
+
+  it("rejects a snapshot over maxSnapshotBytes and closes the sender", () => {
+    const { storage, relay, alice } = requested({ maxMessageBytes: 16, maxSnapshotBytes: 64 });
+    const before = storage.readAll();
+
+    relay.onMessage(alice, bytesOf(MessageType.Snapshot, 65));
+
+    expect(storage.readAll()).toEqual(before);
+    expect(alice.closed?.code).toBe(CloseCode.TooBig);
+  });
+
+  it("asks someone else after rejecting it", () => {
+    const { relay, alice, bob } = requested({ maxMessageBytes: 16, maxSnapshotBytes: 64 });
+    relay.onMessage(alice, bytesOf(MessageType.Snapshot, 65));
+    bob.sent = [];
+
+    relay.onMessage(bob, msg(MessageType.Update, 3));
+
+    expect(bob.sent).toEqual([msg(MessageType.SnapshotRequest)]);
+  });
+});
+
+describe("snapshot request timeout", () => {
+  it("moves the request to the next sender after snapshotTimeoutMs", () => {
+    const { room, relay, clock } = setup({ snapshotAfter: 2, snapshotTimeoutMs: 1000 });
+    const alice = room.join("alice");
+    const bob = room.join("bob");
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    relay.onMessage(alice, msg(MessageType.Update, 2)); // asked at t=0
+    bob.sent = [];
+
+    clock.t = 1000;
+    relay.onMessage(bob, msg(MessageType.Update, 3));
+
+    expect(bob.sent).toEqual([msg(MessageType.SnapshotRequest)]);
+  });
+
+  it("does not move it before the timeout", () => {
+    const { room, relay, clock } = setup({ snapshotAfter: 2, snapshotTimeoutMs: 1000 });
+    const alice = room.join("alice");
+    const bob = room.join("bob");
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    relay.onMessage(alice, msg(MessageType.Update, 2));
+    bob.sent = [];
+
+    clock.t = 999;
+    relay.onMessage(bob, msg(MessageType.Update, 3));
+
+    expect(bob.sent).toEqual([]);
+  });
+
+  it("drops the original client's late snapshot", () => {
+    const { storage, room, relay, clock } = setup({ snapshotAfter: 2, snapshotTimeoutMs: 1000 });
+    const alice = room.join("alice");
+    const bob = room.join("bob");
+    relay.onMessage(alice, msg(MessageType.Update, 1));
+    relay.onMessage(alice, msg(MessageType.Update, 2));
+    clock.t = 1000;
+    relay.onMessage(bob, msg(MessageType.Update, 3)); // request is now bob's
+    const before = storage.readAll();
+
+    relay.onMessage(alice, msg(MessageType.Snapshot, 9));
+
+    expect(storage.readAll()).toEqual(before);
   });
 });

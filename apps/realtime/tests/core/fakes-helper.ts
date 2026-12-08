@@ -38,6 +38,7 @@ export class MemoryStorage implements Storage {
 export class FakeConnect implements Connection {
   id: string;
   sent: Uint8Array[] = [];
+  closed: { code: number; reason: string } | null = null;
 
   constructor(id: string) {
     this.id = id;
@@ -45,6 +46,10 @@ export class FakeConnect implements Connection {
 
   send(bytes: Uint8Array): void {
     this.sent.push(bytes);
+  }
+
+  close(code: number, reason: string): void {
+    this.closed = { code, reason };
   }
 }
 
