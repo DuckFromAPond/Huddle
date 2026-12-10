@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Download, Link as LinkIcon, Play, Square, Lock } from "lucide-react";
+import { Check, Download, Link as LinkIcon, Lock, Play, RotateCcw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Text, Heading } from "@/components/ui/typography";
-import { useCanEdit, useProject } from "@/context/proj-context";
+import { useCanEdit } from "@/context/proj-context";
 import { useSyncSession } from "@/context/sync-context";
 import type { SyncStatus } from "@/lib/sync/provider";
 import { cn } from "@/lib/utils";
-import { inviteUrl } from "@/lib/sync/config";
 
 const LABELS: Record<SyncStatus, string> = {
   connecting: "Connecting…",
@@ -117,8 +116,7 @@ function StatusDot({ status, online }: { status: SyncStatus; online: boolean }) 
 }
 
 function InviteLink({ onStop }: { onStop: () => void }) {
-  const { id } = useProject();
-  const link = inviteUrl(id);
+  const { link, resetLink } = useSyncSession();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -128,6 +126,7 @@ function InviteLink({ onStop }: { onStop: () => void }) {
   }, [copied]);
 
   async function copy() {
+    if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -141,7 +140,7 @@ function InviteLink({ onStop }: { onStop: () => void }) {
       <div className="flex gap-2">
         <input
           readOnly
-          value={link}
+          value={link ?? ""}
           aria-label="Invite link"
           onFocus={(e) => e.currentTarget.select()}
           className="min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -158,13 +157,19 @@ function InviteLink({ onStop }: { onStop: () => void }) {
           End-to-end encrypted. The server can&apos;t read it.
         </Text>
         <Text className="text-xs text-muted-foreground">
-          Stopping only disconnects you. Your copy stays here.
+          This link works every time this project is shared. Stopping only disconnects you.
         </Text>
       </div>
-      <Button variant="destructive" className="self-start text-destructive" onClick={onStop}>
-        <Square aria-hidden="true" />
-        Stop session
-      </Button>
+      <div className="flex gap-2">
+        <Button variant="ghost" className="text-destructive" onClick={onStop}>
+          <Square aria-hidden="true" />
+          Stop session
+        </Button>
+        <Button variant="ghost" onClick={resetLink}>
+          <RotateCcw aria-hidden="true" />
+          Reset link
+        </Button>
+      </div>
     </div>
   );
 }

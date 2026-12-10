@@ -13,17 +13,29 @@ import {
   type ReactNode,
 } from "react";
 import { useProject } from "@/context/proj-context";
-import { roomUrl, setJoinHash } from "@/lib/sync/config";
+import { roomUrl } from "@/lib/sync/config";
+import { aesCodec, generateSessionKey, importSessionKey, roomIdForKey } from "@/lib/sync/crypto";
 import { createSyncProvider, type SyncProvider, type SyncStatus } from "@/lib/sync/provider";
+import {
+  enterSession,
+  forgetShareKey,
+  inviteUrl,
+  leaveSession,
+  sessionKeyFor,
+} from "@/lib/sync/session";
 
 interface SyncSession {
   /** null = not sharing */
   status: SyncStatus | null;
   /** false when the browser has no network; lets the UI say "Offline" instead of "Reconnecting…" */
   online: boolean;
+  /** The invite link (with the key after #), once the session has a key. */
+  link: string | null;
   start(): void;
-  /** leave the session but Local data stays. */
+  /** Leave the session. Local data stays, and so does the link (it works again next time). */
   stop(): void;
+  /** Replace the link: every old link stops working. Restarts the session if one is running. */
+  resetLink(): void;
 }
 
 const SyncContext = createContext<SyncSession | null>(null);
@@ -37,7 +49,7 @@ function subscribeOnline(cb: () => void) {
   };
 }
 
-/** `autoStart`: set to true for page opened from an invite link to join the session right away. False by default (won't start session from opening project) */
+/** `autoStart`: the project was opened from an invite link (or refreshed while sharing), so join right away. */
 export function SyncSessionProvider({
   children,
   autoStart = false,
@@ -47,7 +59,10 @@ export function SyncSessionProvider({
 }) {
   const { id, doc } = useProject();
   const providerRef = useRef<SyncProvider | null>(null);
+  // set while the key is being made (async); lets stop() cancel a start that hasn't finished
+  const startingRef = useRef<object | null>(null);
   const [status, setStatus] = useState<SyncStatus | null>(null);
+  const [link, setLink] = useState<string | null>(null);
 
   const online = useSyncExternalStore(
     subscribeOnline,
@@ -55,33 +70,79 @@ export function SyncSessionProvider({
     () => true,
   );
 
-  const stop = useCallback(() => {
-    if (providerRef.current) {
-      providerRef.current.destroy();
-      providerRef.current = null;
-      setJoinHash(false); // a refresh after leaving shouldn't rejoin
-    }
+  // Disconnects but keeps the key: used on unmount, so strict mode's remount (or coming back
+  // to the project in this tab) rejoins the SAME session instead of starting a new one.
+  const disconnect = useCallback(() => {
+    startingRef.current = null;
+    providerRef.current?.destroy();
+    providerRef.current = null;
     setStatus(null);
+    setLink(null);
   }, []);
 
-  const start = useCallback(() => {
-    if (providerRef.current) return;
+  const stop = useCallback(() => {
+    disconnect();
+    leaveSession(id); // a refresh after leaving shouldn't rejoin
+  }, [disconnect, id]);
 
-    providerRef.current = createSyncProvider(doc, { url: roomUrl(id), onStatus: setStatus });
-    setJoinHash(true); // a refresh while sharing rejoins
+  const start = useCallback(() => {
+    if (providerRef.current || startingRef.current) return;
+    const attempt = {};
+    startingRef.current = attempt;
+    setStatus("connecting");
+
+    void (async () => {
+      try {
+        // the project's saved link key (same link every time), or a fresh one for its first share
+        const existing = sessionKeyFor(id);
+        const { key, text } = existing
+          ? { key: await importSessionKey(existing), text: existing }
+          : await generateSessionKey();
+        const roomId = await roomIdForKey(text);
+
+        if (startingRef.current !== attempt) return; // stopped or unmounted while the key was made
+        startingRef.current = null;
+
+        enterSession(id, text);
+        setLink(inviteUrl(id, text));
+        providerRef.current = createSyncProvider(doc, {
+          url: roomUrl(roomId),
+          codec: aesCodec(key),
+          onStatus: setStatus,
+        });
+      } catch {
+        // WebCrypto unavailable (needs HTTPS or localhost) or a corrupt saved key: back to not sharing
+        if (startingRef.current === attempt) {
+          startingRef.current = null;
+          leaveSession(id);
+          forgetShareKey(id);
+          setStatus(null);
+        }
+      }
+    })();
   }, [doc, id]);
 
-  useEffect(() => {
-    if (autoStart) {
-      start();
+  const resetLink = useCallback(() => {
+    const wasSharing = providerRef.current !== null || startingRef.current !== null;
+    disconnect();
+    leaveSession(id); // clear the old key from the address bar so start() can't pick it up
+    forgetShareKey(id);
+    if (wasSharing) {
+      start(); // a new key means a new room; send people the new link
     }
+  }, [disconnect, id, start]);
+
+  useEffect(() => {
+    if (autoStart) start();
   }, [autoStart, start]);
 
-  // leaving the page (or switching project) ends the session
-  useEffect(() => stop, [doc, stop]);
+  // leaving the page (or switching project) disconnects
+  useEffect(() => disconnect, [doc, disconnect]);
 
   return (
-    <SyncContext.Provider value={{ status, online, start, stop }}>{children}</SyncContext.Provider>
+    <SyncContext.Provider value={{ status, online, link, start, stop, resetLink }}>
+      {children}
+    </SyncContext.Provider>
   );
 }
 

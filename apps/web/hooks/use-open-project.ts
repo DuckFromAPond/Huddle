@@ -3,15 +3,23 @@
 import { useEffect, useState } from "react";
 import { deleteProject, openProject, type OpenProject } from "@/lib/storage/projects";
 import { requestPersistentStorage } from "@/lib/storage/persist";
-import { isJoinLink, roomUrl } from "@/lib/sync/config";
+import { roomUrl } from "@/lib/sync/config";
+import { aesCodec, importSessionKey, roomIdForKey } from "@/lib/sync/crypto";
 import { createSyncProvider, type SyncProvider } from "@/lib/sync/provider";
+import {
+  forgetShareKey,
+  isSessionActive,
+  leaveSession,
+  readHashKey,
+  sessionKeyFor,
+} from "@/lib/sync/session";
 
 export type OpenProjectState =
   | { status: "loading" }
-  | { status: "joining" } // invite link, no local copy: syncing from the room
+  | { status: "joining" } // from invite link, so no local copy: currently syncing from the room
   | { status: "not-found" }
-  | { status: "session-not-found" } // invite link, but the room is empty (ended or never existed)
-  | { status: "unreachable" } // invite link, but the relay didn't answer in time
+  | { status: "session-not-found" } // from invite link, but nobody is sharing right now (or the link was reset)
+  | { status: "unreachable" } // from invite link, but the relay didn't answer in time
   | { status: "error" }
   | { status: "ready"; project: OpenProject; joinSession: boolean };
 
@@ -19,9 +27,13 @@ const LOADING: OpenProjectState = { status: "loading" };
 const JOIN_TIMEOUT_MS = 15_000;
 
 /**
- * Opens a project for the UI.
- * Waits for IndexedDB, then reports loading -> ready | not-found | error.
- * Invite links (#join)  go through joining -> ready | session-not-found | unreachable.
+ * The ONLY place that opens a project for the UI.
+ * Waits for IndexedDB, then reports:
+ * - loading -> ready | not-found | error.
+ *
+ * An invite link (#key) for a project not on this device goes through:
+ * - joining -> ready | session-not-found | unreachable.
+ *
  * Always closes the project when the id changes or the component unmounts.
  */
 export function useOpenProject(id: string): OpenProjectState {
@@ -34,16 +46,24 @@ export function useOpenProject(id: string): OpenProjectState {
     let project: OpenProject | undefined;
     let joiner: SyncProvider | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const join = isJoinLink();
+
+    const joinNow = isSessionActive(id); // invite link, or a refresh while sharing
+    const linkKey = readHashKey();
+
+    if (linkKey) {
+      sessionKeyFor(id); // save the invite link's key with this project
+    }
 
     const show = (state: OpenProjectState) => {
-      if (!cancelled) setResult({ id, state });
+      if (!cancelled) {
+        setResult({ id, state });
+      }
     };
 
     const ready = (opened: OpenProject, joinSession: boolean) => {
       project = opened;
       show({ status: "ready", project: opened, joinSession });
-      // request persistent storage for new joiners too, who never create or import a project
+      // req persistent storage for new joiners who never create or import a project
       void requestPersistentStorage();
     };
 
@@ -54,6 +74,16 @@ export function useOpenProject(id: string): OpenProjectState {
       await deleteProject(id);
     };
 
+    const failJoin = async (opened: OpenProject, state: OpenProjectState) => {
+      clearTimeout(timer);
+      joiner?.destroy();
+      joiner = undefined;
+      leaveSession(id); // don't retry on refresh
+      forgetShareKey(id); // the project isn't on this device, so don't keep a key for it
+      await discard(opened);
+      show(state);
+    };
+
     openProject(id)
       .then(async (opened) => {
         if (cancelled) {
@@ -62,40 +92,49 @@ export function useOpenProject(id: string): OpenProjectState {
         }
 
         if (opened.existedLocally) {
-          ready(opened, join); // with a local copy, an invite link just connects (the board starts the session)
+          // with a local copy, an invite link just means "connect" (the board starts the session)
+          ready(opened, joinNow);
           return;
         }
 
-        if (!join) {
+        if (linkKey === null) {
           await discard(opened);
           show({ status: "not-found" });
           return;
         }
 
-        // Rule 1: a joiner with no local copy starts EMPTY and syncs from the room.
+        // a joiner with no local copy starts EMPTY and syncs from the room.
         project = opened; // so cleanup closes it if the user leaves mid-join
         show({ status: "joining" });
 
-        const stopJoining = () => {
-          clearTimeout(timer);
-          joiner?.destroy();
-          joiner = undefined;
-        };
+        let key: CryptoKey;
+        let roomId: string;
+        try {
+          key = await importSessionKey(linkKey);
+          roomId = await roomIdForKey(linkKey);
+        } catch {
+          await failJoin(opened, { status: "session-not-found" });
+          return;
+        }
+        if (cancelled) return;
 
         timer = setTimeout(() => {
-          stopJoining();
-          void discard(opened).then(() => show({ status: "unreachable" }));
+          void failJoin(opened, { status: "unreachable" });
         }, JOIN_TIMEOUT_MS);
 
         joiner = createSyncProvider(opened.doc, {
-          url: roomUrl(id),
+          url: roomUrl(roomId),
+          codec: aesCodec(key),
           onSynced: (roomWasEmpty) => {
-            // this temporary connection only fetches the project; the board's session takes over after
-            stopJoining();
             if (roomWasEmpty) {
-              void discard(opened).then(() => show({ status: "session-not-found" }));
+              // nothing we could decrypt: nobody's sharing right now, or the link was reset
+              void failJoin(opened, { status: "session-not-found" });
               return;
             }
+            // this temporary connection only fetched the project; the board's session takes over
+            clearTimeout(timer);
+            joiner?.destroy();
+            joiner = undefined;
             ready(opened, true);
           },
         });

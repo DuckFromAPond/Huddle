@@ -1,5 +1,6 @@
 import * as Y from "yjs";
-import { MessageType, frame, readType } from "./protocol";
+import { MessageType, frame, readType } from "@/lib/sync/protocol";
+import { plainCodec, type Codec } from "@/lib/sync/crypto";
 
 export type SyncStatus = "connecting" | "synced" | "offline";
 
@@ -11,6 +12,8 @@ export interface SyncProviderOptions {
   onSynced?: (roomWasEmpty: boolean) => void;
   /** Creates the socket. Defaults to the browser's WebSocket. */
   createSocket?: (url: string) => WebSocket;
+  /** Encrypts payloads before sending and decrypts them on arrival. Defaults to none. */
+  codec?: Codec;
 }
 
 export interface SyncProvider {
@@ -19,15 +22,21 @@ export interface SyncProvider {
   destroy(): void;
 }
 
-const MIN_RETRY_MS = 1_000;
-const MAX_RETRY_MS = 30_000;
+const MIN_RETRY_MS = 1000;
+const MAX_RETRY_MS = 30000;
 
-/** navigator.onLine === false reliably means no network (true only means "some network"). */
+/** navigator.onLine === false means no network (true only means "some network"). */
 const isBrowserOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
 /** Connects a Y.Doc to a relay room: sends local edits, applies remote ones, reconnects when dropped. */
 export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): SyncProvider {
-  const { url, onStatus, onSynced, createSocket = (u) => new WebSocket(u) } = options;
+  const {
+    url,
+    onStatus,
+    onSynced,
+    createSocket = (u) => new WebSocket(u),
+    codec = plainCodec,
+  } = options;
 
   // tags updates that came from the relay, so the update listener doesn't send them back
   const remote = {};
@@ -38,14 +47,31 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let destroyed = false;
 
+  // keep messages in their original order.
+  let outbox: Promise<void> = Promise.resolve();
+
   function setStatus(next: SyncStatus) {
     if (next === status) return;
     status = next;
     onStatus?.(next);
   }
 
-  function send(bytes: Uint8Array<ArrayBuffer>) {
-    if (ws?.readyState === WebSocket.OPEN) ws.send(bytes);
+  /** Encodes and sends on the socket that was open when this was called.
+   * Dropped if it closed. */
+  function send(type: MessageType, payload: Uint8Array) {
+    const socket = ws;
+    if (socket?.readyState !== WebSocket.OPEN) return; // offline: the reconnect upload covers it
+
+    outbox = outbox
+      .then(async () => {
+        const body = await codec.encode(payload);
+        if (socket.readyState === WebSocket.OPEN) {
+          socket.send(frame(type, body));
+        }
+      })
+      .catch(() => {
+        // an encoding failure drops the message, the next reconnect upload resends everything
+      });
   }
 
   function apply(update: Uint8Array) {
@@ -57,48 +83,70 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
   }
 
   function connect(isRetry = false) {
-    if (!isRetry) setStatus("connecting");
-    let replayed = 0;
+    if (!isRetry) {
+      setStatus("connecting");
+    }
+
+    let received = 0;
+    let inbox: Promise<void> = Promise.resolve();
 
     const socket = createSocket(url);
     socket.binaryType = "arraybuffer"; // the default "blob" would make every message async to read
+
     ws = socket;
 
     socket.onopen = () => {
       // Upload everything we have. Covers the first share and edits made while offline
-      // (updates aren't queued while disconnected; this one message replaces the queue).
-      // An empty doc sends nothing, so it can't make an empty room look like it exists.
+      // (updates aren't queued while disconnected so the message replaces the queue).
       if (doc.store.clients.size > 0) {
-        send(frame(MessageType.Update, Y.encodeStateAsUpdate(doc)));
+        send(MessageType.Update, Y.encodeStateAsUpdate(doc));
       }
     };
 
-    socket.onmessage = (event: MessageEvent) => {
-      if (!(event.data instanceof ArrayBuffer)) return;
-      const bytes = new Uint8Array(event.data);
+    async function handle(bytes: Uint8Array) {
+      if (destroyed) return;
 
       switch (readType(bytes)) {
         case MessageType.Update:
-        case MessageType.Snapshot:
-          replayed++;
-          apply(bytes.subarray(1));
+        case MessageType.Snapshot: {
+          let update: Uint8Array;
+          try {
+            update = await codec.decode(bytes.subarray(1));
+          } catch {
+            return;
+          }
+
+          received++;
+          apply(update);
           return;
-        case MessageType.SyncDone:
-          retries = 0; // only a full sync counts as a healthy connection
+        }
+        case MessageType.SyncDone: {
+          // queued behind every earlier message, so "synced" means they're all applied
+          retries = 0;
           setStatus("synced");
-          onSynced?.(replayed === 0);
+          onSynced?.(received === 0);
           return;
+        }
         case MessageType.SnapshotRequest:
           // WebSockets deliver in order, so this state includes every update the relay sent before asking
-          send(frame(MessageType.Snapshot, Y.encodeStateAsUpdate(doc)));
+          send(MessageType.Snapshot, Y.encodeStateAsUpdate(doc));
           return;
         default:
           return;
       }
+    }
+
+    socket.onmessage = (event: MessageEvent) => {
+      if (!(event.data instanceof ArrayBuffer)) return;
+      const bytes = new Uint8Array(event.data);
+      inbox = inbox.then(() => handle(bytes)).catch(() => {});
     };
 
     socket.onclose = () => {
-      if (ws === socket) ws = null;
+      if (ws === socket) {
+        ws = null;
+      }
+
       if (destroyed) return;
       setStatus("offline");
       scheduleReconnect();
@@ -117,8 +165,9 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
 
   const onUpdate = (update: Uint8Array, origin: unknown) => {
     if (origin === remote) return;
-    send(frame(MessageType.Update, update)); // dropped while offline; the reconnect upload covers it
+    send(MessageType.Update, update);
   };
+
   doc.on("update", onUpdate);
 
   // back online: retry now instead of waiting out the backoff
@@ -133,12 +182,14 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
   if (typeof window !== "undefined") {
     window.addEventListener("online", onOnline);
   }
+
   connect();
 
   return {
     get status() {
       return status;
     },
+
     destroy() {
       destroyed = true;
       clearTimeout(retryTimer);

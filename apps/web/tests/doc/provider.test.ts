@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { createSyncProvider, type SyncStatus } from "@/lib/sync/provider";
 import { MessageType, frame } from "@/lib/sync/protocol";
+import { aesCodec, generateSessionKey, type Codec } from "@/lib/sync/crypto";
 
 /** Stands in for a WebSocket. Tests drive it with open() / receive() / drop(). */
 class FakeSocket {
@@ -37,12 +38,20 @@ class FakeSocket {
 
 const SYNC_DONE = frame(MessageType.SyncDone);
 
-function setup(doc = new Y.Doc()) {
+/** Lets queued sends/receives finish (they're promise chains) */
+async function flush() {
+  for (let i = 0; i < 20; i++) {
+    await Promise.resolve();
+  }
+}
+
+function setup(doc = new Y.Doc(), codec?: Codec) {
   const sockets: FakeSocket[] = [];
   const statuses: SyncStatus[] = [];
   const synced: boolean[] = [];
   const provider = createSyncProvider(doc, {
     url: "ws://relay/rooms/p1",
+    codec,
     createSocket: (url) => {
       const s = new FakeSocket(url);
       sockets.push(s);
@@ -62,6 +71,12 @@ function remoteUpdate(title: string) {
   return frame(MessageType.Update, Y.encodeStateAsUpdate(other));
 }
 
+function titleOf(update: Uint8Array) {
+  const copy = new Y.Doc();
+  Y.applyUpdate(copy, update);
+  return copy.getMap("meta").get("title");
+}
+
 describe("SyncProvider", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -73,46 +88,49 @@ describe("SyncProvider", () => {
     expect(provider.status).toBe("connecting");
   });
 
-  it("uploads the whole doc on open", () => {
+  it("uploads the whole doc on open", async () => {
     const doc = new Y.Doc();
     doc.getMap("meta").set("title", "Mine");
     const { socket } = setup(doc);
     socket().open();
+    await flush();
 
     expect(socket().sent).toHaveLength(1);
     const [msg] = socket().sent;
     expect(msg[0]).toBe(MessageType.Update);
-    const copy = new Y.Doc();
-    Y.applyUpdate(copy, msg.subarray(1));
-    expect(copy.getMap("meta").get("title")).toBe("Mine");
+    expect(titleOf(msg.subarray(1))).toBe("Mine");
   });
 
-  it("uploads nothing on open when the doc is empty (a joiner)", () => {
+  it("uploads nothing on open when the doc is empty (a joiner)", async () => {
     const { socket } = setup();
     socket().open();
+    await flush();
     expect(socket().sent).toEqual([]);
   });
 
-  it("sends local edits as updates", () => {
+  it("sends local edits as updates", async () => {
     const { doc, socket } = setup();
     socket().open();
     doc.getMap("meta").set("title", "Edited");
+    await flush();
     expect(socket().sent).toHaveLength(1);
     expect(socket().sent[0][0]).toBe(MessageType.Update);
   });
 
-  it("applies remote updates and does not echo them back", () => {
+  it("applies remote updates and does not echo them back", async () => {
     const { doc, socket } = setup();
     socket().open();
     socket().receive(remoteUpdate("From peer"));
+    await flush();
     expect(doc.getMap("meta").get("title")).toBe("From peer");
     expect(socket().sent).toEqual([]);
   });
 
-  it("is synced after SyncDone, and reports whether the room was empty", () => {
+  it("is synced after SyncDone, and reports whether the room was empty", async () => {
     const a = setup();
     a.socket().open();
     a.socket().receive(SYNC_DONE);
+    await flush();
     expect(a.provider.status).toBe("synced");
     expect(a.synced).toEqual([true]);
 
@@ -120,34 +138,34 @@ describe("SyncProvider", () => {
     b.socket().open();
     b.socket().receive(remoteUpdate("x"));
     b.socket().receive(SYNC_DONE);
+    await flush();
     expect(b.synced).toEqual([false]);
   });
 
-  it("answers a snapshot request with its full state", () => {
+  it("answers a snapshot request with its full state", async () => {
     const doc = new Y.Doc();
     doc.getMap("meta").set("title", "Snap");
     const { socket } = setup(doc);
     socket().open();
+    await flush();
     socket().sent = [];
 
     socket().receive(frame(MessageType.SnapshotRequest));
+    await flush();
     const [msg] = socket().sent;
     expect(msg[0]).toBe(MessageType.Snapshot);
-    const copy = new Y.Doc();
-    Y.applyUpdate(copy, msg.subarray(1));
-    expect(copy.getMap("meta").get("title")).toBe("Snap");
+    expect(titleOf(msg.subarray(1))).toBe("Snap");
   });
 
-  it("drops malformed updates without throwing", () => {
+  it("drops malformed updates without throwing", async () => {
     const { doc, socket } = setup();
     socket().open();
-    expect(() =>
-      socket().receive(new Uint8Array([MessageType.Update, 255, 255, 255])),
-    ).not.toThrow();
+    socket().receive(new Uint8Array([MessageType.Update, 255, 255, 255]));
+    await flush();
     expect(doc.getMap("meta").size).toBe(0);
   });
 
-  it("goes offline when dropped, reconnects, and re-uploads edits made while offline", () => {
+  it("goes offline when dropped, keeps showing offline while retrying, and re-uploads offline edits", async () => {
     const { doc, sockets, socket, provider } = setup();
     socket().open();
     socket().drop();
@@ -156,15 +174,14 @@ describe("SyncProvider", () => {
     doc.getMap("meta").set("title", "Offline edit");
     vi.advanceTimersByTime(1_000);
     expect(sockets).toHaveLength(2);
-    expect(provider.status).toBe("offline");
+    expect(provider.status).toBe("offline"); // retries don't flicker back to "connecting"
 
     socket().open();
-    const copy = new Y.Doc();
-    Y.applyUpdate(copy, socket().sent[0].subarray(1));
-    expect(copy.getMap("meta").get("title")).toBe("Offline edit");
+    await flush();
+    expect(titleOf(socket().sent[0].subarray(1))).toBe("Offline edit");
   });
 
-  it("destroy disconnects for good and stops sending", () => {
+  it("destroy disconnects for good and stops sending", async () => {
     const { doc, sockets, socket, provider } = setup();
     socket().open();
     provider.destroy();
@@ -173,7 +190,32 @@ describe("SyncProvider", () => {
     expect(provider.status).toBe("offline");
 
     doc.getMap("meta").set("title", "after");
+    await flush();
     expect(socket().sent).toEqual([]);
+  });
+
+  it("keeps messages in order even when encoding finishes out of order", async () => {
+    // first message is slow to encode, second is fast: they must still go out first, second
+    let calls = 0;
+    const slowFirst: Codec = {
+      encode: async (plain) => {
+        if (calls++ === 0) await new Promise((r) => setTimeout(r, 50));
+        return plain.slice();
+      },
+      decode: async (data) => data,
+    };
+    const { doc, socket } = setup(new Y.Doc(), slowFirst);
+    socket().open();
+    doc.getMap("meta").set("title", "first");
+    doc.getMap("meta").set("title", "second");
+    await vi.advanceTimersByTimeAsync(50);
+    await flush();
+
+    expect(socket().sent).toHaveLength(2);
+    const replay = new Y.Doc();
+    for (const m of socket().sent) Y.applyUpdate(replay, m.subarray(1));
+    expect(replay.getMap("meta").get("title")).toBe("second");
+    expect(titleOf(socket().sent[0].subarray(1))).toBe("first");
   });
 
   describe("browser offline / online", () => {
@@ -212,5 +254,86 @@ describe("SyncProvider", () => {
       fakeWindow.dispatchEvent(new Event("online"));
       expect(sockets).toHaveLength(1);
     });
+  });
+});
+
+describe("SyncProvider with encryption", () => {
+  // real WebCrypto resolves on its own schedule, so these use real timers and wait for results
+  const settle = () => new Promise((r) => setTimeout(r, 30));
+
+  it("sends ciphertext only: the relay can't read the title", async () => {
+    const { key } = await generateSessionKey();
+    const doc = new Y.Doc();
+    doc.getMap("meta").set("title", "Secret plans");
+    const { socket } = setup(doc, aesCodec(key));
+    socket().open();
+    await settle();
+
+    const [msg] = socket().sent;
+    expect(msg[0]).toBe(MessageType.Update); // the type byte stays readable for routing
+    expect(new TextDecoder().decode(msg)).not.toContain("Secret");
+  });
+
+  it("two peers with the same key sync through the (blind) relay", async () => {
+    const { key } = await generateSessionKey();
+    const a = setup(new Y.Doc(), aesCodec(key));
+    const b = setup(new Y.Doc(), aesCodec(key));
+    a.socket().open();
+    b.socket().open();
+
+    a.doc.getMap("meta").set("title", "Shared");
+    await settle();
+    // the relay just forwards bytes it can't read
+    for (const m of a.socket().sent) b.socket().receive(m);
+    await settle();
+
+    expect(b.doc.getMap("meta").get("title")).toBe("Shared");
+  });
+
+  it("ignores messages made with another key, and reports the room as empty", async () => {
+    const mine = await generateSessionKey();
+    const theirs = await generateSessionKey();
+
+    const sender = setup(new Y.Doc(), aesCodec(theirs.key));
+    sender.doc.getMap("meta").set("title", "Not for you");
+    sender.socket().open();
+    await settle();
+
+    const joiner = setup(new Y.Doc(), aesCodec(mine.key));
+    joiner.socket().open();
+    for (const m of sender.socket().sent) joiner.socket().receive(m);
+    joiner.socket().receive(SYNC_DONE);
+    await settle();
+
+    expect(joiner.doc.getMap("meta").size).toBe(0);
+    expect(joiner.synced).toEqual([true]); // nothing readable = treat like an empty room
+  });
+
+  it("reports synced only after every earlier message is decrypted and applied", async () => {
+    const { key } = await generateSessionKey();
+    const codec = aesCodec(key);
+    const other = new Y.Doc();
+    other.getMap("meta").set("title", "Replayed");
+    const sealed = frame(MessageType.Update, await codec.encode(Y.encodeStateAsUpdate(other)));
+
+    const titleAtSync: unknown[] = [];
+    const doc = new Y.Doc();
+    createSyncProvider(doc, {
+      url: "ws://relay/rooms/p1",
+      codec,
+      createSocket: (url) => {
+        const s = new FakeSocket(url);
+        queueMicrotask(() => {
+          s.open();
+          s.receive(sealed);
+          s.receive(SYNC_DONE);
+        });
+        return s as unknown as WebSocket;
+      },
+      onSynced: () => titleAtSync.push(doc.getMap("meta").get("title")),
+    });
+    await settle();
+
+    expect(titleAtSync).toEqual(["Replayed"]);
   });
 });

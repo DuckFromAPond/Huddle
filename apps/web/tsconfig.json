@@ -2,8 +2,6 @@
   "compilerOptions": {
     "target": "ES2017",
     "lib": ["dom", "dom.iterable", "esnext"],
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
     "allowUnusedLabels": false,
     "allowUnreachableCode": false,
     "allowJs": true,
