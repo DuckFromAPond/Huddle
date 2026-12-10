@@ -66,10 +66,11 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
     // actions (star, archive menu) can sit above it as separate buttons
     <article
       className="@container relative grid gap-3 rounded-xl bg-card p-3 shadow-sm
-             transition-[box-shadow,translate] duration-150 ease-out
-             has-[a:hover]:-translate-y-0.5 has-[a:hover]:shadow-md
-             has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring
-             motion-reduce:transition-none motion-reduce:has-[a:hover]:translate-y-0"
+         transition-[box-shadow,translate,background-color] duration-150 ease-out
+         has-[a:hover]:-translate-y-1 has-[a:hover]:shadow-lg
+         dark:has-[a:hover]:bg-secondary
+         has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring
+         motion-reduce:transition-none motion-reduce:has-[a:hover]:translate-y-0"
     >
       <ColumnPreview counts={counts} />
       <Heading as="h3" className="line-clamp-1">

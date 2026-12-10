@@ -112,7 +112,7 @@ function isoOrUndefined(ms: number) {
 }
 
 const fieldClass =
-  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
+  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60";
 
 function ActivityItem({ event, doc }: { event: CardEvent; doc: Y.Doc }) {
   const textRef = useRef<HTMLParagraphElement>(null);

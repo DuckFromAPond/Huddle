@@ -143,7 +143,7 @@ function InviteLink({ onStop }: { onStop: () => void }) {
           value={link ?? ""}
           aria-label="Invite link"
           onFocus={(e) => e.currentTarget.select()}
-          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         <Button variant="secondary" onClick={copy}>
           {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}

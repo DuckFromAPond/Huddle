@@ -25,7 +25,10 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar className="p-0 shadow-none" {...props}>
-      <nav aria-label="Main" className="flex h-full flex-col gap-1 px-4 py-5">
+      <nav
+        aria-label="Main"
+        className="flex h-full flex-col gap-1 px-4 py-5 [&_:focus-visible]:-outline-offset-2"
+      >
         <SidebarContent className="flex-1 gap-1 p-0">
           <HoverGroup>
             <ul className="flex flex-col gap-1">
