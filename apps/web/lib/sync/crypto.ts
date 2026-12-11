@@ -20,6 +20,53 @@ const TAG_BYTES = 16;
 // 32 bytes as base64url without padding
 const KEY_TEXT = /^[A-Za-z0-9_-]{43}$/;
 
+// a peer could send a tiny message that inflates to gigabytes; refuse past this
+const MAX_DECOMPRESSED_BYTES = 16 * 1024 * 1024;
+
+async function transform(
+  bytes: Uint8Array,
+  stream: CompressionStream | DecompressionStream,
+  limit = Infinity,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const reader = new Blob([bytes.slice()]).stream().pipeThrough(stream).getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+
+    if (size > limit) {
+      await reader.cancel();
+      throw new Error("message too large");
+    }
+    chunks.push(value);
+  }
+
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
+}
+
+/** Compresses before 'inner' encodes, decompresses after it decodes. Compression must come before encryption. */
+export function compressed(inner: Codec): Codec {
+  return {
+    encode: async (plain) =>
+      inner.encode(await transform(plain, new CompressionStream("deflate-raw"))),
+    decode: async (data) =>
+      transform(
+        await inner.decode(data),
+        new DecompressionStream("deflate-raw"),
+        MAX_DECOMPRESSED_BYTES,
+      ),
+  };
+}
+
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const b of bytes) {

@@ -1,8 +1,8 @@
 import * as Y from "yjs";
-import { MessageType, frame, readType } from "@/lib/sync/protocol";
+import { CloseCode, MessageType, frame, readType } from "@/lib/sync/protocol";
 import { plainCodec, type Codec } from "@/lib/sync/crypto";
 
-export type SyncStatus = "connecting" | "synced" | "offline";
+export type SyncStatus = "connecting" | "synced" | "offline" | "too-large";
 
 export interface SyncProviderOptions {
   /** Full room URL, e.g. ws://localhost:8787/rooms/<projectId> */
@@ -142,12 +142,19 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
       inbox = inbox.then(() => handle(bytes)).catch(() => {});
     };
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (ws === socket) {
         ws = null;
       }
 
       if (destroyed) return;
+
+      // retrying would upload the same oversized project and get closed again
+      if (event.code === CloseCode.TooBig) {
+        setStatus("too-large");
+        return;
+      }
+
       setStatus("offline");
       scheduleReconnect();
     };
@@ -172,7 +179,7 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
 
   // back online: retry now instead of waiting out the backoff
   const onOnline = () => {
-    if (ws || destroyed) return;
+    if (ws || destroyed || status === "too-large") return;
 
     clearTimeout(retryTimer);
     retries = 0;

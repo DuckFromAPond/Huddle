@@ -10,6 +10,7 @@ import { useSortable } from "@dnd-kit/react/sortable";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { usePreferences } from "@/hooks/use-preferences";
 import { CardMenu } from "@/components/board/card-menu";
+import type { RemoteChange } from "@/lib/doc/remote-changes";
 
 const MAX_TILT = 8; // degrees
 const TILT_PER_SPEED = 5; // degrees per (px/ms);
@@ -28,6 +29,7 @@ export function SortableCard({
   isLast,
   onOpen,
   onMoved,
+  remoteChange,
 }: {
   card: Card;
   index: number;
@@ -37,6 +39,7 @@ export function SortableCard({
   isLast: boolean;
   onOpen: (id: string) => void;
   onMoved: (message: string) => void;
+  remoteChange?: RemoteChange;
 }) {
   // set ref for what can move, and handleRef for where to grab
   const { ref, handleRef, isDragging } = useSortable({
@@ -137,7 +140,7 @@ export function SortableCard({
           transition={{ type: "spring", bounce: 0.3, duration: 0.25 }}
           className={cn("rounded-lg transition-shadow", isDragging && "shadow-lg")}
         >
-          <CardItem card={card} />
+          <CardItem card={card} remoteChange={remoteChange} />
         </motion.div>
       </div>
 

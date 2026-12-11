@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Menu } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,6 +15,7 @@ import { useRecentProjects } from "@/hooks/use-recent-projects";
 import { MOBILE_QUERY } from "@/hooks/use-mobile";
 import { useState, useEffect } from "react";
 import { useOpenSettings } from "@/components/settings/settings-dialog";
+import { IconSwap } from "@/components/ui/icon-swap";
 
 export function MobileNav({ className }: { className?: string }) {
   const { recent } = useRecentProjects();
@@ -36,7 +37,7 @@ export function MobileNav({ className }: { className?: string }) {
       <DropdownMenuTrigger
         render={<Button variant="ghost" size="icon" className={className} aria-label="Menu" />}
       >
-        <Menu className="size-4" aria-hidden="true" />
+        <IconSwap from={Menu} to={X} swapped={open} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-32">
         <DropdownMenuItem render={<Link href="/projects" />}>Projects</DropdownMenuItem>

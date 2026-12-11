@@ -2,7 +2,7 @@ import type { ProjectSummary } from "@/lib/storage/project-index";
 import { ProjectCard } from "@/components/project/project-card";
 
 // styling for grid
-export const PROJECT_GRID = "grid grid-cols-[repeat(auto-fill,16rem)] justify-start gap-4";
+export const PROJECT_GRID = "grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4";
 
 export function ProjectList({ projects }: { projects: ProjectSummary[] }) {
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Download, Home, Menu, Upload, Trash2 } from "lucide-react";
+import { Download, Home, Menu, Upload, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,10 +12,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useState } from "react";
+import { IconSwap } from "@/components/ui/icon-swap";
 import { useRecentProjects } from "@/hooks/use-recent-projects";
 import { DockTip } from "@/components/board/dock-tooltip";
 
-/** The board's ☰ menu: navigation and file actions */
+/** The board's burger menu: navigation and file actions */
 export function BoardMenu({
   currentId,
   onImport,
@@ -29,10 +31,11 @@ export function BoardMenu({
 }) {
   const { recent } = useRecentProjects();
   const others = recent.filter((p) => p.id !== currentId);
+  const [open, setOpen] = useState(false);
 
   return (
-    <DropdownMenu>
-      <DockTip label="Menu">
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DockTip label="Menu" disabled={open}>
         <DropdownMenuTrigger
           render={
             <Button
@@ -44,7 +47,7 @@ export function BoardMenu({
             />
           }
         >
-          <Menu className="size-4" aria-hidden="true" />
+          <IconSwap from={Menu} to={X} swapped={open} />
         </DropdownMenuTrigger>
       </DockTip>
       <DropdownMenuContent side="top" align="start" sideOffset={10} className="w-32">

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { createSyncProvider, type SyncStatus } from "@/lib/sync/provider";
-import { MessageType, frame } from "@/lib/sync/protocol";
+import { CloseCode, MessageType, frame } from "@/lib/sync/protocol";
 import { aesCodec, generateSessionKey, type Codec } from "@/lib/sync/crypto";
 
 /** Stands in for a WebSocket. Tests drive it with open() / receive() / drop(). */
@@ -11,28 +11,31 @@ class FakeSocket {
   sent: Uint8Array[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((e: { code: number }) => void) | null = null;
 
   constructor(public url: string) {}
 
   send(bytes: Uint8Array) {
     this.sent.push(bytes.slice());
   }
-  close() {
+
+  close(code = 1000) {
     if (this.readyState === 3) return;
     this.readyState = 3;
-    this.onclose?.();
+    this.onclose?.({ code });
   }
 
   open() {
     this.readyState = 1;
     this.onopen?.();
   }
+
   receive(bytes: Uint8Array) {
     this.onmessage?.({ data: Uint8Array.from(bytes).buffer });
   }
-  drop() {
-    this.close();
+
+  drop(code = 1006) {
+    this.close(code);
   }
 }
 
@@ -335,5 +338,21 @@ describe("SyncProvider with encryption", () => {
     await settle();
 
     expect(titleAtSync).toEqual(["Replayed"]);
+  });
+});
+
+describe("relay refuses the size", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("reports too-large and does not reconnect", async () => {
+    vi.useFakeTimers();
+    const { sockets, socket, statuses } = setup();
+    socket().open();
+
+    socket().drop(CloseCode.TooBig);
+    await vi.advanceTimersByTimeAsync(60_000); // longer than the longest backoff
+
+    expect(statuses.at(-1)).toBe("too-large");
+    expect(sockets).toHaveLength(1);
   });
 });

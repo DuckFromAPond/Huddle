@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { deleteProject, openProject, type OpenProject } from "@/lib/storage/projects";
 import { requestPersistentStorage } from "@/lib/storage/persist";
 import { roomUrl } from "@/lib/sync/config";
-import { aesCodec, importSessionKey, roomIdForKey } from "@/lib/sync/crypto";
+import { aesCodec, importSessionKey, roomIdForKey, compressed } from "@/lib/sync/crypto";
 import { createSyncProvider, type SyncProvider } from "@/lib/sync/provider";
 import {
   forgetShareKey,
@@ -124,7 +124,7 @@ export function useOpenProject(id: string): OpenProjectState {
 
         joiner = createSyncProvider(opened.doc, {
           url: roomUrl(roomId),
-          codec: aesCodec(key),
+          codec: compressed(aesCodec(key)),
           onSynced: (roomWasEmpty) => {
             if (roomWasEmpty) {
               // nothing we could decrypt: nobody's sharing right now, or the link was reset

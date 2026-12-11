@@ -2,8 +2,10 @@ import { ArrowDown, ArrowUp, CircleAlert, Minus } from "lucide-react";
 
 import { PRIORITY_LABELS } from "@/lib/schema";
 import type { Card } from "@/lib/schema";
-import { cn } from "@/lib/utils";
 import { Title, Text } from "@/components/ui/typography";
+import type { RemoteChange } from "@/lib/doc/remote-changes";
+
+import { cn } from "@/lib/utils";
 
 // only priorities worth noticing appear on the card face
 const SHOWN_PRIORITY = {
@@ -14,14 +16,17 @@ const SHOWN_PRIORITY = {
 } as const;
 
 /** The compact card in a column (used in sortable-card). */
-export function CardItem({ card }: { card: Card }) {
+export function CardItem({ card, remoteChange }: { card: Card; remoteChange?: RemoteChange }) {
   const priority =
     card.priority in SHOWN_PRIORITY
       ? SHOWN_PRIORITY[card.priority as keyof typeof SHOWN_PRIORITY]
       : null;
 
   return (
-    <article className="grid gap-2 rounded-lg bg-card p-3 shadow-xs transition-[box-shadow] duration-150 ease-out hover:shadow-md motion-reduce:transition-none dark:ring-1 dark:ring-border in-data-compact:gap-1 in-data-compact:p-2">
+    <article
+      data-remote-change={remoteChange}
+      className="grid gap-2 rounded-lg bg-card p-3 shadow-xs transition-[box-shadow,background-color] duration-150 ease-out group-hover:shadow-md dark:ring-1 dark:ring-border dark:group-hover:bg-secondary in-data-compact:gap-1 in-data-compact:p-2"
+    >
       <Title
         as="h3"
         className={cn(

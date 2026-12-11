@@ -14,7 +14,13 @@ import {
 } from "react";
 import { useProject } from "@/context/proj-context";
 import { roomUrl } from "@/lib/sync/config";
-import { aesCodec, generateSessionKey, importSessionKey, roomIdForKey } from "@/lib/sync/crypto";
+import {
+  aesCodec,
+  generateSessionKey,
+  importSessionKey,
+  roomIdForKey,
+  compressed,
+} from "@/lib/sync/crypto";
 import { createSyncProvider, type SyncProvider, type SyncStatus } from "@/lib/sync/provider";
 import {
   enterSession,
@@ -107,7 +113,7 @@ export function SyncSessionProvider({
         setLink(inviteUrl(id, text));
         providerRef.current = createSyncProvider(doc, {
           url: roomUrl(roomId),
-          codec: aesCodec(key),
+          codec: compressed(aesCodec(key)),
           onStatus: setStatus,
         });
       } catch {

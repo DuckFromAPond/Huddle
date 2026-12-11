@@ -8,24 +8,29 @@ import { Text, Heading } from "@/components/ui/typography";
 import { useCanEdit } from "@/context/proj-context";
 import { useSyncSession } from "@/context/sync-context";
 import type { SyncStatus } from "@/lib/sync/provider";
+import { SlideText } from "@/components/board/status-text";
+import { IconSwap } from "@/components/ui/icon-swap";
 import { cn } from "@/lib/utils";
 
 const LABELS: Record<SyncStatus, string> = {
   connecting: "Connecting…",
   synced: "Live",
   offline: "Reconnecting…",
+  "too-large": "Can't share",
 };
 
 const DOT: Record<SyncStatus, string> = {
   connecting: "bg-muted-foreground animate-pulse motion-reduce:animate-none",
   synced: "bg-primary",
   offline: "bg-highlight-text animate-pulse motion-reduce:animate-none",
+  "too-large": "bg-destructive",
 };
 
 const TEXT: Record<SyncStatus, string> = {
   connecting: "text-muted-foreground",
   synced: "text-primary",
   offline: "text-highlight-text",
+  "too-large": "text-destructive",
 };
 
 /** "Offline" when the browser has no network; otherwise the provider's status. */
@@ -49,19 +54,23 @@ export function ShareButton({ onExport }: { onExport: () => void }) {
               "justify-center",
               status === "offline" &&
                 "bg-highlight/25 text-highlight-text hover:bg-highlight/50 dark:bg-highlight/25 dark:hover:bg-highlight/40",
+              status === "too-large" &&
+                "bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30",
             )}
           />
         }
       >
         {status && (
           <span
-            className={`size-2 rounded-full bg-current ${
-              status !== "synced" ? "animate-pulse motion-reduce:animate-none" : ""
-            }`}
+            className={cn(
+              "size-2 rounded-full bg-current transition-colors",
+              (status === "connecting" || status === "offline") &&
+                "animate-pulse motion-reduce:animate-none",
+            )}
             aria-hidden="true"
           />
         )}
-        {status ? statusLabel(status, online) : "Share"}
+        <SlideText text={status ? statusLabel(status, online) : "Share"} />
       </DialogTrigger>
       <DialogContent className="flex flex-col gap-6 p-8 sm:max-w-md">
         <section className="flex flex-col gap-2">
@@ -72,7 +81,17 @@ export function ShareButton({ onExport }: { onExport: () => void }) {
           <Text className="text-sm text-muted-foreground">
             Edit together in real time with anyone who has the link
           </Text>
-          {status ? (
+          {status === "too-large" ? (
+            <div className="flex flex-col gap-2">
+              <Text className="text-sm text-destructive">
+                This project is too big to share live. Export a copy and send the file instead.
+              </Text>
+              <Button variant="secondary" className="self-start" onClick={stop}>
+                <Square aria-hidden="true" />
+                Stop session
+              </Button>
+            </div>
+          ) : status ? (
             <InviteLink onStop={stop} />
           ) : (
             <Button className="self-start" disabled={!canEdit} onClick={start}>
@@ -146,8 +165,8 @@ function InviteLink({ onStop }: { onStop: () => void }) {
           className="min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
         />
         <Button variant="secondary" onClick={copy}>
-          {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
-          {copied ? "Copied" : "Copy link"}
+          <IconSwap from={LinkIcon} to={Check} swapped={copied} rotate={false} />
+          <SlideText text={copied ? "Copied" : "Copy link"} />
         </Button>
       </div>
 

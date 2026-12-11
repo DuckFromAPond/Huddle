@@ -60,7 +60,6 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                   />
                   Recent
                 </button>
-
                 <ul
                   id={recentListId}
                   hidden={!recentOpen}

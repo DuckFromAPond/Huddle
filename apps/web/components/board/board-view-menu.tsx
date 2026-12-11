@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,6 +14,7 @@ import {
 import { usePreferences } from "@/hooks/use-preferences";
 import { setPreference } from "@/lib/preferences";
 import { DockTip } from "@/components/board/dock-tooltip";
+import { IconSwap } from "@/components/ui/icon-swap";
 
 /** Board preferences/view toggles. Ticking keeps the menu open. */
 export function BoardViewMenu() {
@@ -34,7 +35,7 @@ export function BoardViewMenu() {
             />
           }
         >
-          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          <IconSwap from={SlidersHorizontal} to={X} swapped={open} />
         </DropdownMenuTrigger>
       </DockTip>
 

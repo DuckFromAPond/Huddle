@@ -27,6 +27,7 @@ import { type Card, type ColumnId } from "@/lib/schema";
 import { useColumns } from "@/hooks/use-columns";
 import { getIdentity } from "@/lib/identity";
 import { cn } from "@/lib/utils";
+import { useRemoteChanges } from "@/hooks/use-remote-changes";
 
 // component
 import { OutdatedBanner } from "@/components/project/outdated-banner";
@@ -91,6 +92,10 @@ export function Board() {
   const canDrag = canEdit && !cleanQuery;
 
   const { cardId, openCard, closeCard } = useCardParam();
+
+  // what other people just changed: not during your own drag, and not the card you have open
+  const remoteChanges = useRemoteChanges(doc, { paused: dragging, ignoreId: cardId });
+
   const openedCard = cardId ? cardById.get(cardId) : undefined;
 
   const lookup = useRef({ cardById, columns, columnList });
@@ -237,6 +242,7 @@ export function Board() {
                 onAddingChange={(open) => setAddingTo(open ? col.id : null)}
                 highlighted={targetColumn === col.id}
                 onOpenCard={openCard}
+                remoteChanges={remoteChanges}
                 onCardMoved={announceMove}
               />
             ))}

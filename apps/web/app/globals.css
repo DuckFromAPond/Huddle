@@ -201,3 +201,14 @@
 mark {
   @apply rounded-sm bg-highlight text-highlight-foreground;
 }
+
+/* a card someone else just changed: flash the highlight colour, then fade back */
+@keyframes remote-change {
+  from {
+    background-color: color-mix(in oklab, var(--highlight) 30%, var(--card));
+  }
+}
+
+[data-remote-change] {
+  animation: remote-change 2s ease-out;
+}
