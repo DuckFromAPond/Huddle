@@ -12,7 +12,8 @@ const NONE: ReadonlyMap<string, RemoteChange> = new Map();
 
 /**
  * Cards someone else just changed, each for about 2 seconds.
- * `paused`: ignore changes (e.g. during your own drag). `ignoreId`: a card never to highlight (the open one).
+ * `paused`: ignore changes (e.g. during your own drag).
+ * `ignoreId`: a card never to highlight (the open one).
  */
 export function useRemoteChanges(
   doc: Y.Doc,

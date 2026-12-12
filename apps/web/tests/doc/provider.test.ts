@@ -3,8 +3,9 @@ import * as Y from "yjs";
 import { createSyncProvider, type SyncStatus } from "@/lib/sync/provider";
 import { CloseCode, MessageType, frame } from "@/lib/sync/protocol";
 import { aesCodec, generateSessionKey, type Codec } from "@/lib/sync/crypto";
+import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
 
-/** Stands in for a WebSocket. Tests drive it with open() / receive() / drop(). */
+/** Stands in for a WebSocket */
 class FakeSocket {
   readyState = 0;
   binaryType = "blob";
@@ -354,5 +355,154 @@ describe("relay refuses the size", () => {
 
     expect(statuses.at(-1)).toBe("too-large");
     expect(sockets).toHaveLength(1);
+  });
+});
+
+describe("SyncProvider presence (awareness)", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  function withPresence(name: string) {
+    const doc = new Y.Doc();
+    const awareness = new Awareness(doc);
+    awareness.setLocalState({ user: { id: name, name, color: "#007190" }, card: null });
+    const sockets: FakeSocket[] = [];
+    const provider = createSyncProvider(doc, {
+      url: "ws://relay/rooms/r",
+      awareness,
+      createSocket: (url) => {
+        const s = new FakeSocket(url);
+        sockets.push(s);
+        return s as unknown as WebSocket;
+      },
+    });
+    const socket = () => sockets[sockets.length - 1];
+    const presenceSent = () => socket().sent.filter((m) => m[0] === MessageType.Awareness);
+    return { doc, awareness, provider, socket, presenceSent };
+  }
+
+  /** Decode the presence messages a socket sent, as a peer would see them. */
+  function namesSeenFrom(messages: Uint8Array[]) {
+    const peer = new Awareness(new Y.Doc());
+    for (const m of messages) applyAwarenessUpdate(peer, m.subarray(1), "test");
+    const names = [...peer.getStates().entries()]
+      .filter(([id]) => id !== peer.clientID)
+      .map(([, s]) => (s as { user: { name: string } }).user.name);
+    peer.destroy();
+    return names;
+  }
+
+  it("announces itself when the connection opens", async () => {
+    const a = withPresence("Otter");
+    a.socket().open();
+    await flush();
+    expect(namesSeenFrom(a.presenceSent())).toEqual(["Otter"]);
+    a.awareness.destroy();
+  });
+
+  it("sends changes to its own presence", async () => {
+    const a = withPresence("Otter");
+    a.socket().open();
+    await flush();
+    a.socket().sent = [];
+    a.awareness.setLocalStateField("card", "card-1");
+    await flush();
+    expect(a.presenceSent()).toHaveLength(1);
+    a.awareness.destroy();
+  });
+
+  it("shows peers it hears about, and replies so newcomers learn about it", async () => {
+    const a = withPresence("Otter");
+    const b = withPresence("Kettle");
+    b.socket().open();
+    await flush();
+    b.socket().sent = [];
+
+    b.socket().receive(
+      frame(MessageType.Awareness, encodeAwarenessUpdate(a.awareness, [a.awareness.clientID])),
+    );
+    await flush();
+
+    const seenByB = [...b.awareness.getStates().values()].map(
+      (s) => (s as { user: { name: string } }).user.name,
+    );
+    expect(seenByB).toContain("Otter");
+    expect(namesSeenFrom(b.presenceSent())).toEqual(["Kettle"]); // b replied to the newcomer
+    a.awareness.destroy();
+    b.awareness.destroy();
+  });
+
+  it("only ever sends its own presence, never other people's", async () => {
+    const a = withPresence("Otter");
+    a.socket().open();
+    await flush();
+    const other = new Awareness(new Y.Doc());
+    other.setLocalState({ user: { id: "x", name: "Kettle", color: "#007190" }, card: null });
+    a.socket().receive(
+      frame(MessageType.Awareness, encodeAwarenessUpdate(other, [other.clientID])),
+    );
+    await flush();
+    expect(namesSeenFrom(a.presenceSent())).toEqual(["Otter"]);
+    other.destroy();
+    a.awareness.destroy();
+  });
+
+  it("says goodbye on destroy, so peers drop it right away", async () => {
+    const a = withPresence("Otter");
+    a.socket().open();
+    await flush();
+    const peer = new Awareness(new Y.Doc());
+    for (const m of a.presenceSent()) applyAwarenessUpdate(peer, m.subarray(1), "test");
+    expect(peer.getStates().has(a.awareness.clientID)).toBe(true);
+
+    a.socket().sent = [];
+    a.provider.destroy();
+    await flush();
+    for (const m of a.presenceSent()) applyAwarenessUpdate(peer, m.subarray(1), "test");
+    expect(peer.getStates().has(a.awareness.clientID)).toBe(false);
+    expect(a.socket().readyState).toBe(3); // closed after the goodbye went out
+    expect(a.awareness.getLocalState()).not.toBeNull(); // the caller's awareness is left alone
+    peer.destroy();
+    a.awareness.destroy();
+  });
+
+  it("forgets everyone else when the connection drops", async () => {
+    const a = withPresence("Otter");
+    a.socket().open();
+    const other = new Awareness(new Y.Doc());
+    other.setLocalState({ user: { id: "x", name: "Kettle", color: "#007190" }, card: null });
+    a.socket().receive(
+      frame(MessageType.Awareness, encodeAwarenessUpdate(other, [other.clientID])),
+    );
+    await flush();
+    expect(a.awareness.getStates().size).toBe(2);
+    a.socket().drop();
+    expect(a.awareness.getStates().size).toBe(1);
+    other.destroy();
+    a.awareness.destroy();
+  });
+
+  it("encrypts presence too: names never travel in the clear", async () => {
+    vi.useRealTimers();
+    const { key } = await generateSessionKey();
+    const doc = new Y.Doc();
+    const awareness = new Awareness(doc);
+    awareness.setLocalState({
+      user: { id: "1", name: "Secret Name", color: "#007190" },
+      card: null,
+    });
+    const s = new FakeSocket("ws://relay/rooms/r");
+    createSyncProvider(doc, {
+      url: "x",
+      awareness,
+      codec: aesCodec(key),
+      createSocket: () => s as unknown as WebSocket,
+    });
+    s.open();
+    await new Promise((r) => setTimeout(r, 30));
+    const presence = s.sent.filter((m) => m[0] === MessageType.Awareness);
+    expect(presence.length).toBeGreaterThan(0);
+    for (const m of presence) expect(new TextDecoder().decode(m)).not.toContain("Secret");
+    awareness.destroy();
   });
 });

@@ -11,6 +11,7 @@ import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/reac
 import { usePreferences } from "@/hooks/use-preferences";
 import { CardMenu } from "@/components/board/card-menu";
 import type { RemoteChange } from "@/lib/doc/remote-changes";
+import type { Person } from "@/lib/sync/presence";
 
 const MAX_TILT = 8; // degrees
 const TILT_PER_SPEED = 5; // degrees per (px/ms);
@@ -30,6 +31,7 @@ export function SortableCard({
   onOpen,
   onMoved,
   remoteChange,
+  viewers,
 }: {
   card: Card;
   index: number;
@@ -40,6 +42,7 @@ export function SortableCard({
   onOpen: (id: string) => void;
   onMoved: (message: string) => void;
   remoteChange?: RemoteChange;
+  viewers?: Person[];
 }) {
   // set ref for what can move, and handleRef for where to grab
   const { ref, handleRef, isDragging } = useSortable({
@@ -111,6 +114,7 @@ export function SortableCard({
           card.title || "Untitled",
           card.priority === "none" ? null : `${card.priority} priority`,
           "card",
+          viewers?.length ? `open by ${viewers.map((v) => v.name).join(", ")}` : null,
         ]
           .filter(Boolean)
           .join(", ")}
@@ -140,7 +144,7 @@ export function SortableCard({
           transition={{ type: "spring", bounce: 0.3, duration: 0.25 }}
           className={cn("rounded-lg transition-shadow", isDragging && "shadow-lg")}
         >
-          <CardItem card={card} remoteChange={remoteChange} />
+          <CardItem card={card} remoteChange={remoteChange} viewers={viewers} />
         </motion.div>
       </div>
 

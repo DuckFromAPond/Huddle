@@ -29,6 +29,11 @@ import {
   leaveSession,
   sessionKeyFor,
 } from "@/lib/sync/session";
+import { useIdentity } from "@/hooks/use-identity";
+import { getIdentity } from "@/lib/identity";
+import { Awareness } from "y-protocols/awareness";
+import type { PresenceState } from "@/lib/sync/presence";
+import type { Author } from "@/lib/schema";
 
 interface SyncSession {
   /** null = not sharing */
@@ -42,6 +47,8 @@ interface SyncSession {
   stop(): void;
   /** Replace the link: every old link stops working. Restarts the session if one is running. */
   resetLink(): void;
+  /** Presence for the session; null when not sharing. */
+  awareness: Awareness | null;
 }
 
 const SyncContext = createContext<SyncSession | null>(null);
@@ -67,8 +74,13 @@ export function SyncSessionProvider({
   const providerRef = useRef<SyncProvider | null>(null);
   // set while the key is being made (async); lets stop() cancel a start that hasn't finished
   const startingRef = useRef<object | null>(null);
+
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [link, setLink] = useState<string | null>(null);
+
+  const [awareness, setAwareness] = useState<Awareness | null>(null);
+  const awarenessRef = useRef<Awareness | null>(null);
+  const identity = useIdentity();
 
   const online = useSyncExternalStore(
     subscribeOnline,
@@ -76,12 +88,17 @@ export function SyncSessionProvider({
     () => true,
   );
 
-  // Disconnects but keeps the key: used on unmount, so strict mode's remount (or coming back
-  // to the project in this tab) rejoins the SAME session instead of starting a new one.
+  // Disconnects but keeps the key: used on unmount,
+  // so strict mode's remount (or coming back to the project in this tab) rejoins the same session instead of starting a new one.
   const disconnect = useCallback(() => {
     startingRef.current = null;
     providerRef.current?.destroy();
     providerRef.current = null;
+
+    awarenessRef.current?.destroy();
+    awarenessRef.current = null;
+
+    setAwareness(null);
     setStatus(null);
     setLink(null);
   }, []);
@@ -111,9 +128,16 @@ export function SyncSessionProvider({
 
         enterSession(id, text);
         setLink(inviteUrl(id, text));
+
+        const presence = new Awareness(doc);
+        presence.setLocalState(presenceStateFor(getIdentity()));
+        awarenessRef.current = presence;
+        setAwareness(presence);
+
         providerRef.current = createSyncProvider(doc, {
           url: roomUrl(roomId),
           codec: compressed(aesCodec(key)),
+          awareness: presence,
           onStatus: setStatus,
         });
       } catch {
@@ -139,17 +163,30 @@ export function SyncSessionProvider({
   }, [disconnect, id, start]);
 
   useEffect(() => {
-    if (autoStart) start();
+    if (autoStart) {
+      start();
+    }
   }, [autoStart, start]);
+
+  // renaming yourself (or changing color) mid-session updates everyone's view right away
+  useEffect(() => {
+    if (!awareness || !identity) return; // identity is null only on the very first paint
+    awareness.setLocalStateField("user", presenceStateFor(identity).user);
+  }, [awareness, identity]);
 
   // leaving the page (or switching project) disconnects
   useEffect(() => disconnect, [doc, disconnect]);
 
   return (
-    <SyncContext.Provider value={{ status, online, link, start, stop, resetLink }}>
+    <SyncContext.Provider value={{ status, online, link, awareness, start, stop, resetLink }}>
       {children}
     </SyncContext.Provider>
   );
+}
+
+/** What this client shares as its presence. */
+function presenceStateFor(identity: Author): PresenceState {
+  return { user: { id: identity.id, name: identity.name, color: identity.color }, card: null };
 }
 
 export function useSyncSession(): SyncSession {

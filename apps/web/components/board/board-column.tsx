@@ -10,6 +10,7 @@ import { SortableCard } from "@/components/board/sortable-card";
 import { AddCard } from "@/components/board/add-card";
 import { pointerIntersection } from "@dnd-kit/collision";
 import type { RemoteChange } from "@/lib/doc/remote-changes";
+import type { Person } from "@/lib/sync/presence";
 
 export function BoardColumn({
   status,
@@ -22,6 +23,7 @@ export function BoardColumn({
   onAddingChange,
   remoteChanges,
   onCardMoved,
+  viewersByCard,
 }: {
   status: ColumnId;
   cards: Card[];
@@ -33,6 +35,7 @@ export function BoardColumn({
   onAddingChange: (open: boolean) => void;
   onCardMoved: (message: string) => void;
   remoteChanges: ReadonlyMap<string, RemoteChange>;
+  viewersByCard: ReadonlyMap<string, Person[]>;
 }) {
   const headingId = useId();
 
@@ -83,6 +86,7 @@ export function BoardColumn({
             onOpen={onOpenCard}
             onMoved={onCardMoved}
             remoteChange={remoteChanges.get(card.id)}
+            viewers={viewersByCard.get(card.id)}
           />
         ))}
 

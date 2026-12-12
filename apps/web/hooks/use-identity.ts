@@ -10,7 +10,7 @@ export function useIdentity(): Author | null {
   const identity = useMemo(() => parseIdentity(raw), [raw]);
 
   // first visit: create the guest identity. setIdentity fires the change event,
-  // so the store re-renders us; no setState here.
+  // so the store re-renders; no setState here.
   useEffect(() => {
     if (raw === null) {
       getIdentity();

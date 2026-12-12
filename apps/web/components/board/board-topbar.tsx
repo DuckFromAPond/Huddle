@@ -10,6 +10,7 @@ import { MAX_TITLE_LENGTH } from "@/lib/schema";
 import { setProjectTitle } from "@/lib/doc/project";
 import { ShareButton } from "@/components/board/share-button";
 import { downloadProject } from "@/lib/doc/download";
+import { PeopleButton, PresenceAnnouncer } from "@/components/board/presence";
 
 function ProjectTitle() {
   const { doc } = useProject();
@@ -92,8 +93,12 @@ export function BoardTopbar() {
         <ProjectTitle />
       </div>
 
-      <div className="flex items-center p-1 gap-4">
-        <IdentityMenu />
+      <div className="flex h-9 items-center gap-4 p-1">
+        <div className="flex items-center gap-1.5">
+          <PeopleButton />
+          <PresenceAnnouncer />
+          <IdentityMenu />
+        </div>
         <ShareButton onExport={() => downloadProject(doc)} />
       </div>
     </div>

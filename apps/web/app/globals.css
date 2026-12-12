@@ -205,7 +205,7 @@ mark {
 /* a card someone else just changed: flash the highlight colour, then fade back */
 @keyframes remote-change {
   from {
-    background-color: color-mix(in oklab, var(--highlight) 30%, var(--card));
+    box-shadow: 0 0 0 2px var(--highlight);
   }
 }
 

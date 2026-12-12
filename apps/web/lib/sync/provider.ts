@@ -1,4 +1,10 @@
 import * as Y from "yjs";
+import {
+  applyAwarenessUpdate,
+  encodeAwarenessUpdate,
+  removeAwarenessStates,
+  type Awareness,
+} from "y-protocols/awareness";
 import { CloseCode, MessageType, frame, readType } from "@/lib/sync/protocol";
 import { plainCodec, type Codec } from "@/lib/sync/crypto";
 
@@ -14,6 +20,8 @@ export interface SyncProviderOptions {
   createSocket?: (url: string) => WebSocket;
   /** Encrypts payloads before sending and decrypts them on arrival. Defaults to none. */
   codec?: Codec;
+  /** Presence (who's here). Shares state and applies everyone else's. */
+  awareness?: Awareness;
 }
 
 export interface SyncProvider {
@@ -32,6 +40,7 @@ const isBrowserOffline = () => typeof navigator !== "undefined" && navigator.onL
 export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): SyncProvider {
   const {
     url,
+    awareness,
     onStatus,
     onSynced,
     createSocket = (u) => new WebSocket(u),
@@ -82,6 +91,38 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
     }
   }
 
+  /** Sends this client's presence (or its removal, when the local state is null). */
+  function sendPresence() {
+    if (awareness) {
+      send(MessageType.Awareness, encodeAwarenessUpdate(awareness, [awareness.clientID]));
+    }
+  }
+
+  /** Sends a final presence on a socket that's about to close. `null` = "I'm leaving". */
+  function sendPresenceOn(socket: WebSocket | null, state: null) {
+    if (!awareness || socket?.readyState !== WebSocket.OPEN) return;
+    // encode a removal from a copy of the states, so the caller's awareness object is left untouched
+    const states = new Map(awareness.getStates());
+    if (state === null) states.delete(awareness.clientID);
+    const update = encodeAwarenessUpdate(awareness, [awareness.clientID], states);
+    outbox = outbox
+      .then(async () => {
+        const body = await codec.encode(update);
+        if (socket.readyState === WebSocket.OPEN) socket.send(frame(MessageType.Awareness, body));
+      })
+      .catch(() => {});
+  }
+
+  /** Forget everyone else right away instead of waiting for timeouts. */
+  function clearPeers() {
+    if (!awareness) return;
+
+    const others = [...awareness.getStates().keys()].filter((id) => id !== awareness.clientID);
+    if (others.length > 0) {
+      removeAwarenessStates(awareness, others, remote);
+    }
+  }
+
   function connect(isRetry = false) {
     if (!isRetry) {
       setStatus("connecting");
@@ -101,6 +142,8 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
       if (doc.store.clients.size > 0) {
         send(MessageType.Update, Y.encodeStateAsUpdate(doc));
       }
+
+      sendPresence();
     };
 
     async function handle(bytes: Uint8Array) {
@@ -125,6 +168,18 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
           retries = 0;
           setStatus("synced");
           onSynced?.(received === 0);
+          return;
+        }
+        case MessageType.Awareness: {
+          if (!awareness) return;
+
+          let update: Uint8Array;
+          try {
+            update = await codec.decode(bytes.subarray(1));
+            applyAwarenessUpdate(awareness, update, remote);
+          } catch {
+            // wrong key or malformed: ignore it
+          }
           return;
         }
         case MessageType.SnapshotRequest:
@@ -177,6 +232,32 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
 
   doc.on("update", onUpdate);
 
+  const onAwarenessUpdate = (
+    { added }: { added: number[]; updated: number[]; removed: number[] },
+    origin: unknown,
+  ) => {
+    if (!awareness) return;
+
+    if (origin === remote) {
+      // someone new appeared: tell them about us now, instead of at our next heartbeat (~15 s)
+      if (added.some((id) => id !== awareness.clientID)) {
+        sendPresence();
+      }
+      return;
+    }
+    // local changes and presence. never forward others' timeouts or removals
+    if (origin === "local") {
+      sendPresence();
+    }
+  };
+  awareness?.on("update", onAwarenessUpdate);
+
+  // closing the tab
+  const onPageHide = () => sendPresenceOn(ws, null);
+  if (typeof window !== "undefined") {
+    window.addEventListener("pagehide", onPageHide);
+  }
+
   // back online: retry now instead of waiting out the backoff
   const onOnline = () => {
     if (ws || destroyed || status === "too-large") return;
@@ -203,11 +284,22 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
 
       if (typeof window !== "undefined") {
         window.removeEventListener("online", onOnline);
+        window.removeEventListener("pagehide", onPageHide);
       }
 
       doc.off("update", onUpdate);
-      ws?.close();
+
+      const socket = ws;
       ws = null;
+
+      // send final presence before leaving and closing
+      if (awareness) {
+        sendPresenceOn(socket, null);
+        awareness.off("update", onAwarenessUpdate);
+        clearPeers();
+      }
+
+      void outbox.finally(() => socket?.close());
       setStatus("offline");
     },
   };

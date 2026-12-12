@@ -20,6 +20,7 @@ import { MotionConfig } from "motion/react";
 
 // lib, hooks, and context
 import { useCanEdit, useProject } from "@/context/proj-context";
+import { useSyncSession } from "@/context/sync-context";
 import { useCards } from "@/hooks/use-cards";
 import { usePreferences } from "@/hooks/use-preferences";
 import { dropCard } from "@/lib/doc/cards";
@@ -28,6 +29,8 @@ import { useColumns } from "@/hooks/use-columns";
 import { getIdentity } from "@/lib/identity";
 import { cn } from "@/lib/utils";
 import { useRemoteChanges } from "@/hooks/use-remote-changes";
+import { usePresence } from "@/hooks/use-presence";
+import type { Person } from "@/lib/sync/presence";
 
 // component
 import { OutdatedBanner } from "@/components/project/outdated-banner";
@@ -43,6 +46,7 @@ export function Board() {
   const canEdit = useCanEdit();
   const cards = useCards(doc);
   const columnList = useColumns(doc);
+  const { awareness } = useSyncSession();
 
   // map card into a map of id with card
   const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
@@ -92,6 +96,11 @@ export function Board() {
   const canDrag = canEdit && !cleanQuery;
 
   const { cardId, openCard, closeCard } = useCardParam();
+
+  // tell the session which card user have open (null when none)
+  useEffect(() => {
+    awareness?.setLocalStateField("card", cardId ?? null);
+  }, [awareness, cardId]);
 
   // what other people just changed: not during your own drag, and not the card you have open
   const remoteChanges = useRemoteChanges(doc, { paused: dragging, ignoreId: cardId });
@@ -180,6 +189,18 @@ export function Board() {
     [],
   );
 
+  const people = usePresence();
+
+  // who else has each card open
+  const viewersByCard = useMemo(() => {
+    const map = new Map<string, Person[]>();
+    for (const person of people) {
+      if (person.isYou || !person.card) continue;
+      map.set(person.card, [...(map.get(person.card) ?? []), person]);
+    }
+    return map;
+  }, [people]);
+
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -244,6 +265,7 @@ export function Board() {
                 onOpenCard={openCard}
                 remoteChanges={remoteChanges}
                 onCardMoved={announceMove}
+                viewersByCard={viewersByCard}
               />
             ))}
           </div>
