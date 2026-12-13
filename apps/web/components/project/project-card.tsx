@@ -60,6 +60,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
     total ? `${counts?.done ?? 0} done` : null,
     `edited ${editedAgo(project.updatedAt)}`,
   ].filter(Boolean);
+  const metaId = `project-meta-${project.id}`;
 
   return (
     <article
@@ -74,12 +75,15 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
       <Heading as="h3" className="line-clamp-1">
         <Link
           href={`/projects/${project.id}`}
+          aria-describedby={metaId}
           className="outline-none after:absolute after:inset-0 after:content-['']"
         >
           {project.title}
         </Link>
       </Heading>
-      <Text className="text-sm truncate text-muted-foreground">{meta.join(" · ")}</Text>
+      <Text id={metaId} className="text-sm truncate text-muted-foreground">
+        {meta.join(" · ")}
+      </Text>
     </article>
   );
 }

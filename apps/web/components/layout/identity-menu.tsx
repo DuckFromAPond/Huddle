@@ -31,13 +31,14 @@ export function IdentityMenu() {
         render={
           <button
             type="button"
+            data-avatar
             aria-label={`You appear as ${identity.name}. Change name and color`}
             className="grid size-7 cursor-pointer place-items-center rounded-full text-xs font-medium text-white ring-2 ring-background transition-transform active:scale-95 motion-reduce:transition-none"
             style={{ backgroundColor: safeColor(identity.color) }}
           />
         }
       >
-        {initials(identity.name)}
+        <span aria-hidden="true">{initials(identity.name)}</span>
       </PopoverTrigger>
 
       <PopoverContent align="end" sideOffset={6} className="grid w-64 gap-4">

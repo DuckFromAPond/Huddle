@@ -76,6 +76,7 @@ export function PeopleButton() {
           >
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger
+                data-avatar
                 render={
                   <button
                     type="button"

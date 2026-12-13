@@ -202,6 +202,8 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
         ws = null;
       }
 
+      clearPeers();
+
       if (destroyed) return;
 
       // retrying would upload the same oversized project and get closed again

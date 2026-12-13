@@ -1,13 +1,12 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useProjectList } from "@/hooks/use-project-list";
-import { useEffect } from "react";
 
 const MAX_RESULTS = 6;
 
@@ -95,6 +94,7 @@ function SearchBar({ className }: React.ComponentProps<"div">) {
         aria-label="Search projects"
         aria-expanded={showList}
         aria-controls={listId}
+        aria-keyshortcuts="/"
         aria-autocomplete="list"
         aria-activedescendant={showList && results[active] ? `${listId}-${active}` : undefined}
         placeholder="Search projects…"
@@ -112,7 +112,10 @@ function SearchBar({ className }: React.ComponentProps<"div">) {
       />
 
       {!query && (
-        <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border bg-background px-1.5 text-xs text-muted-foreground">
+        <kbd
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border bg-background px-1.5 text-xs text-muted-foreground"
+        >
           /
         </kbd>
       )}

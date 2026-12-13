@@ -24,7 +24,7 @@ export default defineConfig({
           include: ["tests/**/*.browser.test.ts"],
           browser: {
             enabled: true,
-            provider: playwright(), // swap for preview() from @vitest/browser-preview to just watch it
+            provider: playwright(),
             headless: true,
             instances: [{ browser: "chromium" }],
           },

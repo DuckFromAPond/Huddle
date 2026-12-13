@@ -77,7 +77,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                     </li>
                   ))}
                   {!loading && recent.length === 0 && (
-                    <li className="px-2 py-1.5 text-sm text-muted-foreground/70 select-none">
+                    <li className="px-2 py-1.5 text-sm text-muted-foreground select-none">
                       Projects you open show up here
                     </li>
                   )}
