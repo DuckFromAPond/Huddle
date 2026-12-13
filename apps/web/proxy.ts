@@ -30,8 +30,6 @@ function withCsp(req: NextRequest, rewriteTo?: URL): NextResponse {
     ? NextResponse.rewrite(rewriteTo, { request: { headers } })
     : NextResponse.next({ request: { headers } });
   res.headers.set("Content-Security-Policy", csp);
-  // trial run: reports Trusted Types problems in the console without blocking anything
-  res.headers.set("Content-Security-Policy-Report-Only", "require-trusted-types-for 'script'");
   return res;
 }
 

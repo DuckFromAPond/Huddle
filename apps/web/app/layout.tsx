@@ -15,8 +15,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Huddle",
-  description:
-    "Local-first kanban boards that work offline, with end-to-end encrypted sharing on the way.",
+  description: "Local-first kanban boards that work offline, with end-to-end encrypted sharing.",
   other: { "text-scale": "scale" },
   icons: { icon: "/logo.svg", apple: "/apple-icon.png" },
 };
