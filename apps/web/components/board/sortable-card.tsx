@@ -4,7 +4,7 @@ import type { Card, ColumnId } from "@/lib/schema";
 import { cn } from "@/lib/utils";
 import { CardItem } from "@/components/board/card-item";
 import { pointerIntersection } from "@dnd-kit/collision";
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { useDragDropMonitor } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
@@ -21,7 +21,7 @@ const TILT_PER_SPEED = 5; // degrees per (px/ms);
  * - dnd-kit's sortable element, moved by dnd-kit while dragging
  * - inner motion: lifts (scale) while held, and leans into sideways movement
  */
-export function SortableCard({
+export const SortableCard = memo(function SortableCard({
   card,
   index,
   column,
@@ -155,4 +155,4 @@ export function SortableCard({
       )}
     </li>
   );
-}
+});

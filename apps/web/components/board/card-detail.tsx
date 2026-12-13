@@ -1,9 +1,18 @@
 "use client";
 
 import * as Y from "yjs";
-import { useId, useState, useRef, useLayoutEffect } from "react";
+import { useEffect, useId, useState, useRef, useLayoutEffect } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useMotionValue,
+  useReducedMotion,
+} from "motion/react";
+import { GripHorizontal, X } from "lucide-react";
 import { useCanEdit, useProject } from "@/context/proj-context";
 import { useCardActivity } from "@/hooks/use-card-activity";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useYText } from "@/hooks/use-y-text";
 import {
   cardsMap,
@@ -30,15 +39,18 @@ import { useColumns } from "@/hooks/use-columns";
 import { getIdentity, safeColor } from "@/lib/identity";
 import { Button } from "@/components/ui/button";
 import { Muted, Text, Title } from "@/components/ui/typography";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { DeleteCardDialog } from "@/components/board/delete-card-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+
+/** How many activity events show before "Show all". */
+const ACTIVITY_PREVIEW = 20;
 
 // calculate time ago for activity log
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
@@ -111,8 +123,10 @@ function isoOrUndefined(ms: number) {
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
 
-const fieldClass =
-  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60";
+const cardSurface =
+  "rounded-lg border-transparent bg-background ring-1 ring-border outline-none transition-colors duration-150 ease-out hover:bg-card focus-visible:ring-2 focus-visible:ring-ring dark:bg-background dark:hover:bg-secondary";
+
+const fieldClass = `${cardSurface} w-full px-3 py-2 text-sm`;
 
 function ActivityItem({ event, doc }: { event: CardEvent; doc: Y.Doc }) {
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -180,6 +194,8 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
   const activity = useCardActivity(cardsMap(doc).get(card.id));
 
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showAllActivity, setShowAllActivity] = useState(false);
+  const shownActivity = showAllActivity ? activity : activity.slice(0, ACTIVITY_PREVIEW);
 
   function commitTitle(value: string) {
     const title = value.trim();
@@ -194,79 +210,91 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
     moveCard(doc, card.id, status, orderForIndex(doc, status, Infinity, card.id), getIdentity());
   }
 
-  // TODO refine later
-
   return (
     <>
-      <SheetHeader className="p-0">
-        <SheetTitle className="sr-only">Card details</SheetTitle>
-        <SheetDescription className="sr-only">
-          Edit the card&apos;s title, column, priority and description.
-        </SheetDescription>
-        {/* native form: Enter saves, and browsers skip that while an IME is composing */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            commitTitle(new FormData(e.currentTarget).get("title") as string);
-          }}
-        >
-          <label htmlFor={ids.title} className="sr-only">
-            Title
-          </label>
-          <input
-            key={card.title} // reset if the title changes elsewhere
-            id={ids.title}
-            name="title"
-            defaultValue={card.title}
-            maxLength={MAX_TITLE_LENGTH}
-            readOnly={!canEdit}
-            onBlur={(e) => commitTitle(e.currentTarget.value)}
-            className="w-full rounded-lg bg-transparent px-1 py-1 text-base font-semibold outline-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
-          />
-        </form>
-      </SheetHeader>
+      {/* native form: Enter saves, and browsers skip that while an IME is composing */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          commitTitle(new FormData(e.currentTarget).get("title") as string);
+        }}
+      >
+        <label htmlFor={ids.title} className="sr-only">
+          Title
+        </label>
+        <input
+          key={card.title} // reset if the title changes elsewhere
+          id={ids.title}
+          name="title"
+          defaultValue={card.title}
+          maxLength={MAX_TITLE_LENGTH}
+          readOnly={!canEdit}
+          onBlur={(e) => commitTitle(e.currentTarget.value)}
+          className="w-full rounded-lg bg-transparent px-1 py-1 text-base font-semibold hover:bg-secondary focus-visible:bg-secondary"
+        />
+      </form>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
-          <label htmlFor={ids.status} className="text-xs font-medium text-muted-foreground">
+          <span id={`${ids.status}-label`} className="text-xs font-medium text-muted-foreground">
             Column (status)
-          </label>
-          <select
-            id={ids.status}
+          </span>
+          <Select
+            items={columns.map((c) => ({ value: c.id, label: c.name }))}
             value={card.status}
+            onValueChange={(value) => {
+              if (value) changeStatus(value as ColumnId);
+            }}
             disabled={!canEdit}
-            onChange={(e) => changeStatus(e.target.value)}
-            className={fieldClass}
           >
-            {columns.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id={ids.status}
+              aria-labelledby={`${ids.status}-label`}
+              className={`${cardSurface} w-full cursor-pointer`}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {columns.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="grid gap-1.5">
-          <label htmlFor={ids.priority} className="text-xs font-medium text-muted-foreground">
-            Priority
-          </label>
-          <select
-            id={ids.priority}
+          <span id={`${ids.status}-label`} className="text-xs font-medium text-muted-foreground">
+            Column (status)
+          </span>
+          <Select
+            items={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))}
             value={card.priority}
             disabled={!canEdit}
-            onChange={(e) => setPriority(doc, card.id, e.target.value as Priority, getIdentity())}
-            className={fieldClass}
+            onValueChange={(value) => {
+              if (value) setPriority(doc, card.id, value as Priority, getIdentity());
+            }}
           >
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {PRIORITY_LABELS[p]}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              id={ids.priority}
+              aria-labelledby={`${ids.priority}-label`}
+              className={`${cardSurface} w-full cursor-pointer`}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {PRIORITIES.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {PRIORITY_LABELS[p]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      <div className="grid gap-1.5">
+      <div className="group grid gap-1.5">
         <label htmlFor={ids.description} className="text-xs font-medium text-muted-foreground">
           Description/Notes
         </label>
@@ -279,7 +307,7 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
           onChange={(e) =>
             description && applyTextDiff(description, descriptionValue, e.target.value)
           }
-          className={`${fieldClass} min-h-24 resize-none field-sizing-content max-h-96`}
+          className={`${fieldClass} min-h-24 resize-y field-sizing-content group-has-[label:hover]:bg-background dark:group-has-[label:hover]:bg-background`}
         />
 
         {canEdit && (
@@ -303,7 +331,7 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
           <Muted>No activity yet.</Muted>
         ) : (
           <ol className="grid gap-2.5">
-            {activity.map((event) => (
+            {shownActivity.map((event) => (
               <ActivityItem
                 key={`${event.at}-${event.by.clientId}-${event.type}`}
                 event={event}
@@ -311,6 +339,15 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
               />
             ))}
           </ol>
+        )}
+        {!showAllActivity && activity.length > ACTIVITY_PREVIEW && (
+          <Button
+            variant="link"
+            onClick={() => setShowAllActivity(true)}
+            className="justify-self-start text-xs text-muted-foreground hover:text-foreground"
+          >
+            Show all {activity.length}
+          </Button>
         )}
       </section>
 
@@ -320,23 +357,108 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
         onOpenChange={setConfirmDelete}
         onConfirm={() => {
           deleteCard(doc, card.id);
-          onDeleted(); // closes the panel and clears ?card= from the URL
+          onDeleted(); // closes the window and clears ?card= from the URL
         }}
       />
     </>
   );
 }
 
-/** Side panel for one card. Renders nothing when no card is open. */
+/**
+ * Floating window for one card. Non-modal: the board stays usable behind it.
+ * Drag it by the title bar; Escape closes it. Full screen on phones.
+ */
 export function CardDetail({ card, onClose }: { card: Card | undefined; onClose: () => void }) {
+  const isMobile = useIsMobile();
+  const reduceMotion = useReducedMotion();
+  const dragControls = useDragControls();
+  const boundsRef = useRef<HTMLDivElement>(null);
+  const windowRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  // kept while closed, so the next card opens where the last window was
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+
+  // Opening or switching cards moves focus into the window (so its name is announced);
+  // closing by any route (button, Escape, delete, a peer deleting it) gives focus back.
+  const cardId = card?.id;
+  useEffect(() => {
+    const win = windowRef.current;
+    const active = document.activeElement;
+
+    if (cardId) {
+      if (active instanceof HTMLElement && !win?.contains(active)) openerRef.current = active;
+      win?.focus({ preventScroll: true });
+      return;
+    }
+
+    const opener = openerRef.current;
+    const focusWasInWindow = !active || active === document.body || win?.contains(active);
+    if (opener && focusWasInWindow && document.contains(opener)) {
+      opener.focus({ preventScroll: true });
+    }
+  }, [cardId]);
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLElement>) {
+    if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    // React bubbles events out of portals: ignore Escape from the delete confirm dialog
+    if (!e.currentTarget.contains(e.target as Node)) return;
+    e.preventDefault();
+    onClose();
+  }
+
+  function startDrag(e: React.PointerEvent) {
+    if (isMobile || (e.target as Element).closest("button")) return;
+    dragControls.start(e);
+  }
+
   return (
-    <Sheet open={!!card} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        side="right"
-        className="flex w-full flex-col gap-6 overflow-y-auto p-6 sm:max-w-md"
-      >
-        {card && <CardFields key={card.id} card={card} onDeleted={onClose} />}
-      </SheetContent>
-    </Sheet>
+    <div ref={boundsRef} className="pointer-events-none fixed inset-0 z-40">
+      <AnimatePresence>
+        {card && (
+          <motion.section
+            key="card-window"
+            ref={windowRef}
+            role="dialog"
+            aria-modal="false"
+            aria-label={card.title || "Card"}
+            tabIndex={-1}
+            onKeyDown={onKeyDown}
+            drag={!isMobile}
+            dragListener={false}
+            dragControls={dragControls}
+            dragMomentum={false}
+            dragElastic={0}
+            dragConstraints={boundsRef}
+            style={isMobile ? undefined : { x, y }}
+            initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.97 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+            className="pointer-events-auto absolute flex min-h-0 flex-col overflow-hidden bg-popover text-popover-foreground shadow-lg outline-none will-change-transform max-md:inset-0 md:top-16 md:right-4 md:max-h-[80svh] md:w-md md:rounded-xl md:ring-1 md:ring-border"
+          >
+            {/* title bar: the drag handle */}
+            <div
+              onPointerDown={startDrag}
+              className="flex touch-none items-center gap-2 border-b px-3 py-1.5 select-none md:cursor-grab md:active:cursor-grabbing"
+            >
+              <GripHorizontal
+                aria-hidden="true"
+                className="size-4 text-muted-foreground max-md:hidden"
+              />
+              <span className="flex-1" />
+              <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
+                <X aria-hidden="true" />
+              </Button>
+            </div>
+
+            <div className="flex min-h-0 flex-col gap-6 overflow-y-auto p-6">
+              <CardFields key={card.id} card={card} onDeleted={onClose} />
+            </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

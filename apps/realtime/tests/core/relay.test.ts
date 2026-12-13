@@ -112,11 +112,28 @@ describe("invalid messages are dropped", () => {
     expectDropped(msg(MessageType.SyncDone));
     expectDropped(msg(MessageType.SnapshotRequest));
   });
+});
 
-  it("drops a message over maxMessageBytes", () => {
+describe("oversized message", () => {
+  function sendTooBig() {
+    const { storage, room, relay } = setup();
+    const alice = room.join("alice");
+    const bob = room.join("bob");
     const tooBig = new Uint8Array(1025); // limit in setup() is 1024
     tooBig[0] = MessageType.Update;
-    expectDropped(tooBig);
+    relay.onMessage(alice, tooBig);
+    return { storage, alice, bob };
+  }
+
+  it("is not stored or forwarded", () => {
+    const { storage, bob } = sendTooBig();
+    expect(storage.readAll()).toEqual([]);
+    expect(bob.sent).toEqual([]);
+  });
+
+  it("closes the sender with TooBig", () => {
+    const { alice } = sendTooBig();
+    expect(alice.closed?.code).toBe(CloseCode.TooBig);
   });
 });
 

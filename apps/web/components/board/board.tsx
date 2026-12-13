@@ -1,7 +1,7 @@
 "use client";
 
 // react and next
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 // movement with dnd-kit and motion
 import { DragDropProvider } from "@dnd-kit/react";
@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import { useRemoteChanges } from "@/hooks/use-remote-changes";
 import { usePresence } from "@/hooks/use-presence";
 import type { Person } from "@/lib/sync/presence";
+import { useAway } from "@/hooks/use-away";
 
 // component
 import { OutdatedBanner } from "@/components/project/outdated-banner";
@@ -46,6 +47,7 @@ export function Board() {
   const canEdit = useCanEdit();
   const cards = useCards(doc);
   const columnList = useColumns(doc);
+  const away = useAway();
   const { awareness } = useSyncSession();
 
   // map card into a map of id with card
@@ -77,6 +79,8 @@ export function Board() {
   const prefs = usePreferences();
   const [addingTo, setAddingTo] = useState<ColumnId | null>(null); // which column's Add card input is open
 
+  const addCardToFirstColumn = useCallback(() => setAddingTo(columnList[0].id), [columnList]);
+
   const [query, setQuery] = useState("");
   const cleanQuery = query.trim().toLowerCase();
 
@@ -84,10 +88,10 @@ export function Board() {
 
   // a status region only announces a CHANGE, so moving the same card "up" twice
   // would say nothing the second time: clear it, then set it on the next frame
-  const announceMove = (message: string) => {
+  const announceMove = useCallback((message: string) => {
     setMoveMessage("");
     requestAnimationFrame(() => setMoveMessage(message));
-  };
+  }, []);
 
   const isVisible = (card: Card) => !cleanQuery || card.title.toLowerCase().includes(cleanQuery);
   const matchCount = cleanQuery ? cards.filter(isVisible).length : cards.length;
@@ -99,8 +103,8 @@ export function Board() {
 
   // tell the session which card user have open (null when none)
   useEffect(() => {
-    awareness?.setLocalStateField("card", cardId ?? null);
-  }, [awareness, cardId]);
+    awareness?.setLocalStateField("card", away ? null : (cardId ?? null));
+  }, [awareness, cardId, away]);
 
   // what other people just changed: not during your own drag, and not the card you have open
   const remoteChanges = useRemoteChanges(doc, { paused: dragging, ignoreId: cardId });
@@ -281,7 +285,7 @@ export function Board() {
 
         <BoardDock
           canEdit={canEdit}
-          onAddCard={() => setAddingTo(columnList[0].id)}
+          onAddCard={addCardToFirstColumn}
           query={query}
           onQueryChange={setQuery}
           matchCount={matchCount}

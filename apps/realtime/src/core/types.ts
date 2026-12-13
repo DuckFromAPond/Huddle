@@ -11,7 +11,6 @@ export interface Storage {
   append(update: Uint8Array): void;
   /** Snapshot first (if any), then updates in arrival order */
   readAll(): Uint8Array[];
-  /** Keeps the  */
   replaceWithSnapshot(snapshot: Uint8Array, upTo: number): void;
   /** Number of updates since the last snapshot */
   count(): number;
@@ -20,17 +19,26 @@ export interface Storage {
 
 /** How the core reaches other clients in the room */
 export interface Broadcaster {
+  /** Send data to other user connected */
   toOthers(sender: Connection, bytes: Uint8Array): void;
-  count(): number; // count of connected clients for the empty-room grace period before disconnect
+  /** Count of connected clients for the empty-room grace period before disconnect */
+  count(): number;
 }
 
 export interface Limits {
-  maxMessageBytes: number; // updates and awareness
-  maxSnapshotBytes: number; // snapshots can be much bigger than one update
-  snapshotAfter: number; // ask for a snapshot once the log has this many updates
-  snapshotTimeoutMs: number; // ask someone else if no snapshot arrives in time
+  /** size limit for each updates */
+  maxMessageBytes: number;
+  /** size limit for the entire saved board/project */
+  maxSnapshotBytes: number;
+  /** ask for a snapshot once the log hits snapshotAfter's limit */
+  snapshotAfter: number;
+  /** ask someone else if no snapshot arrives  */
+  snapshotTimeoutMs: number;
   maxConnections: number;
+  /** number limit for msg (e.g. 100 messages per window) */
   maxMessagesPerWindow: number;
+  /** rate limit for msg (e.g. 100 messages per second) */
   windowMs: number;
-  maxLogEntries: number; // hard cap: well above snapshotAfter
+  /** hard cap for log entries */
+  maxLogEntries: number;
 }

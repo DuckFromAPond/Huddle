@@ -29,3 +29,28 @@ describe("isAllowedOrigin", () => {
     expect(isAllowedOrigin("https://huddle.app", "")).toBe(false);
   });
 });
+
+describe("production allowlist", () => {
+  const PROD = "https://app.huddle.com";
+
+  it("allows the app", () => {
+    expect(isAllowedOrigin("https://app.huddle.com", PROD)).toBe(true);
+  });
+
+  it("rejects the landing page, which has no reason to open a socket", () => {
+    expect(isAllowedOrigin("https://huddle.com", PROD)).toBe(false);
+  });
+
+  it("rejects plain http for the same host", () => {
+    expect(isAllowedOrigin("http://app.huddle.com", PROD)).toBe(false);
+  });
+
+  it("rejects a lookalike subdomain", () => {
+    expect(isAllowedOrigin("https://app.huddle.com.attacker.dev", PROD)).toBe(false);
+    expect(isAllowedOrigin("https://evil.app.huddle.com", PROD)).toBe(false);
+  });
+
+  it("rejects a trailing slash, since browsers never send one", () => {
+    expect(isAllowedOrigin("https://app.huddle.com/", PROD)).toBe(false);
+  });
+});

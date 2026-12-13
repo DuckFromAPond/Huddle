@@ -20,6 +20,8 @@ export interface SyncProviderOptions {
   createSocket?: (url: string) => WebSocket;
   /** Encrypts payloads before sending and decrypts them on arrival. Defaults to none. */
   codec?: Codec;
+  /** Calls `tick` regularly, even in background tabs; returns a stop function. Defaults to a Web Worker timer. */
+  heartbeat?: (tick: () => void) => () => void;
   /** Presence (who's here). Shares state and applies everyone else's. */
   awareness?: Awareness;
 }
@@ -36,6 +38,14 @@ const MAX_RETRY_MS = 30000;
 /** navigator.onLine === false means no network (true only means "some network"). */
 const isBrowserOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
+/** Page timers are throttled in background tabs; a dedicated worker's aren't, so presence keeps ticking. */
+function workerHeartbeat(tick: () => void): () => void {
+  if (typeof Worker === "undefined") return () => {}; // Node (unit tests), or no worker support
+  const worker = new Worker(new URL("./heartbeat.worker.ts", import.meta.url), { type: "module" });
+  worker.onmessage = tick;
+  return () => worker.terminate();
+}
+
 /** Connects a Y.Doc to a relay room: sends local edits, applies remote ones, reconnects when dropped. */
 export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): SyncProvider {
   const {
@@ -45,6 +55,7 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
     onSynced,
     createSocket = (u) => new WebSocket(u),
     codec = plainCodec,
+    heartbeat = workerHeartbeat,
   } = options;
 
   // tags updates that came from the relay, so the update listener doesn't send them back
@@ -274,15 +285,12 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
   }
 
   // keep our presence alive in background tabs: re-send it before peers' 30 s timeout drops us
-  const heartbeat = new Worker(new URL("./heartbeat.worker.ts", import.meta.url), {
-    type: "module",
-  });
-  heartbeat.onmessage = () => {
-    const state = awareness?.getLocalState();
-    if (state) {
-      awareness!.setLocalState(state); // bumps the clock and emits "update", which you already forward
-    }
-  };
+  const stopHeartbeat = awareness
+    ? heartbeat(() => {
+        const state = awareness.getLocalState();
+        if (state) awareness.setLocalState(state); // same state, fresh clock: emits "update", which we forward
+      })
+    : () => {};
 
   connect();
 
@@ -294,7 +302,7 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
     destroy() {
       destroyed = true;
       clearTimeout(retryTimer);
-      heartbeat.terminate();
+      stopHeartbeat();
 
       if (typeof window !== "undefined") {
         window.removeEventListener("online", onOnline);

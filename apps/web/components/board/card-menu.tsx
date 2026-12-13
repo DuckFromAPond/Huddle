@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo } from "react";
 import { ArrowDown, ArrowUp, MoreHorizontal } from "lucide-react";
 import { useCanEdit, useProject } from "@/context/proj-context";
 import { moveCardToColumn, nudgeCard } from "@/lib/doc/cards";
@@ -20,7 +20,7 @@ import { deleteCard } from "@/lib/doc/cards";
 import { DeleteCardDialog } from "@/components/board/delete-card-dialog";
 
 /** The non-drag way to move a card: needed on touch screens and for WCAG 2.5.7. */
-export function CardMenu({
+export const CardMenu = memo(function CardMenu({
   card,
   isFirst,
   isLast,
@@ -133,4 +133,4 @@ export function CardMenu({
       />
     </>
   );
-}
+});

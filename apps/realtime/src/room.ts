@@ -14,7 +14,7 @@ export const ROOM_LIMITS: Limits = {
   maxMessageBytes: 512 * 1024,
   maxSnapshotBytes: 1000 * 1024, // Workers cap one WebSocket message at about 1 MiB
   snapshotAfter: 200,
-  snapshotTimeoutMs: 30_000,
+  snapshotTimeoutMs: 30000,
   maxConnections: 50,
   maxMessagesPerWindow: 100,
   windowMs: 1000,
@@ -76,6 +76,7 @@ export class Room extends DurableObject<Env> {
     } catch {
       // already closed
     }
+
     if (this.relay.onClose(toConnection(ws))) {
       await this.ctx.storage.setAlarm(Date.now() + GRACE_MS);
     }

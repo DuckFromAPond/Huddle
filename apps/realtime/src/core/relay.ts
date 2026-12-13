@@ -71,10 +71,8 @@ export function createRelay({ storage, broadcast, limits, now }: RelayDeps): Rel
       const max = type === MessageType.Snapshot ? limits.maxSnapshotBytes : limits.maxMessageBytes;
 
       if (bytes.length > max) {
-        // the requested snapshot can't be stored: free the request so the next sender is asked
-        if (type === MessageType.Snapshot && pending?.connectionID === connection.id) {
-          kick(connection, CloseCode.TooBig, "Snapshot too large");
-        }
+        // tell the sender, or it thinks the message arrived (kick also frees a pending snapshot request)
+        kick(connection, CloseCode.TooBig, "Message too large");
         return;
       }
 
