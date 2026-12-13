@@ -48,8 +48,7 @@ jobs:
             apps/realtime/package-lock.json
       - run: npm ci
       - run: npm ci --prefix ../realtime
-            - run: npm ci --prefix ../realtime
-      - run: cp ../realtime/.dev.vars.example ../realtime/.dev.vars 
+      - run: cp ../realtime/.dev.vars.example ../realtime/.dev.vars
       - run: npx playwright install --with-deps chromium
       - run: npx vitest run
       - run: npm run e2e
