@@ -1,7 +1,7 @@
 "use client";
 
 // react and next
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
 
 // movement with dnd-kit and motion
 import { DragDropProvider } from "@dnd-kit/react";
@@ -49,6 +49,62 @@ export function Board() {
   const columnList = useColumns(doc);
   const away = useAway();
   const { awareness } = useSyncSession();
+
+  const trackRef = useRef<HTMLDivElement>(null);
+  // after a drop: the column to land on before snapping comes back (snapping stays off until then)
+  const [settleTo, setSettleTo] = useState<number | null>(null);
+
+  // Land on the drop column, then turn snapping back on. Turning it on mid-way makes mandatory
+  // snapping jump to whichever column is nearest, which is often not the one you dropped into.
+  useLayoutEffect(() => {
+    if (settleTo === null) return;
+    const track = trackRef.current;
+    const column = track?.children[settleTo] as HTMLElement | undefined;
+
+    // desktop has no snapping, so nothing to settle
+    if (!track || !column || window.matchMedia("(min-width: 48rem)").matches) {
+      setSettleTo(null);
+      return;
+    }
+
+    const padding = parseFloat(getComputedStyle(track).scrollPaddingInlineStart) || 0;
+    const left =
+      track.scrollLeft +
+      column.getBoundingClientRect().left -
+      track.getBoundingClientRect().left -
+      padding;
+
+    if (Math.abs(left - track.scrollLeft) < 1) {
+      setSettleTo(null); // already in place
+      return;
+    }
+
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => setSettleTo(null);
+    const onScroll = () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(finish, 150);
+    };
+
+    const hasScrollEnd = "onscrollend" in HTMLElement.prototype;
+    if (hasScrollEnd) {
+      track.addEventListener("scrollend", finish, { once: true });
+    } else {
+      track.addEventListener("scroll", onScroll);
+    }
+
+    const safety = setTimeout(finish, 1000); // never leave snapping off if no event arrives
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollTo({ left, behavior: reduce ? "instant" : "smooth" });
+
+    return () => {
+      clearTimeout(debounce);
+      clearTimeout(safety);
+      track.removeEventListener("scrollend", finish);
+      track.removeEventListener("scroll", onScroll);
+    };
+  }, [settleTo]);
 
   // map card into a map of id with card
   const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
@@ -234,24 +290,33 @@ export function Board() {
           }}
           onDragEnd={(event) => {
             const cols = previewRef.current;
+            const id = String(event.operation.source?.id ?? "");
+
             if (!event.canceled && cols && canEdit) {
-              const id = String(event.operation.source?.id ?? "");
               const to = columnList.find((c) => cols[c.id]?.includes(id))?.id;
               if (to) {
                 // writes nothing if unchanged
                 dropCard(doc, id, to, cols[to], getIdentity());
               }
             }
+
+            // the column the card ends up in: where it was dropped, or where it started if cancelled
+            const layout = !event.canceled && cols ? cols : docColumns;
+            const landing = columnList.findIndex((c) => layout[c.id]?.includes(id));
+            setSettleTo(landing >= 0 ? landing : null);
+
             updatePreview(null); // the doc now holds the same order, so nothing jumps
             setActiveId(null);
           }}
         >
           <div
+            ref={trackRef}
             className={cn(
               "flex min-h-0 flex-1 items-start gap-3 overflow-x-auto px-4 pb-6 md:gap-4 md:px-6",
               // mobile: swipe one column at a time; desktop: free layout
               "snap-x snap-mandatory scroll-px-4 md:snap-none",
-              dragging && "snap-none", // never fight dnd-kit's auto-scroll mid-drag
+              // off during a drag and until the drop has landed
+              (dragging || settleTo !== null) && "snap-none",
             )}
           >
             {columnList.map((col) => (

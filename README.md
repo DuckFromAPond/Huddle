@@ -2,16 +2,15 @@
 
 Huddle is a local-first kanban app for short-lived collaborations: a class project, a hackathon, or a small feature. Share a board with a link and edit it together in real time.
 
-<!-- TODO: screenshot or short GIF of the board-->
-
-> **Status:** the board, live sharing, and end-to-end encryption work today. See the [roadmap](#roadmap).
+> **Status:** version 1.0 is out! The board, live sharing, and end-to-end encryption all work, and more is on the [roadmap](#roadmap).
 
 ## Why Huddle
 
-Tools like Jira and Linear target long-running teams: before you can track three tasks with two friends, everyone needs an account and a workspace. Huddle skips all that. Your boards stay in your browser, and shared boards are end-to-end encrypted, so not even the server can read them.
+Tools like Jira and Linear target long-running teams: before you can track three tasks with two friends, everyone needs an account and a workspace. Huddle skips that step entirely, while trying to keep what makes those apps worth using. Your data stays in your browser, and shared boards are end-to-end encrypted, so not even the server can read them.
 
+- **No sign-up:** open the app and start. Share a board by sending a link.
 - **Private:** a project you never share never touches the network.
-- **Secure:** no accounts means no passwords to leak. The encryption key travels in the link's `#fragment`, which browsers never send to a server.
+- **Secure:** the encryption key travels in the link's `#fragment`, which browsers never send to a server, and no accounts means no passwords to leak.
 - **Accessible:** everything works with a keyboard and a screen reader, and Huddle respects your text-size and reduced-motion settings.
 - **No conflicts:** each project is a [Yjs](https://yjs.dev) document, so offline and simultaneous edits merge automatically.
 
