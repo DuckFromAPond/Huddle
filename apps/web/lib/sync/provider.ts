@@ -273,6 +273,17 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
     window.addEventListener("online", onOnline);
   }
 
+  // keep our presence alive in background tabs: re-send it before peers' 30 s timeout drops us
+  const heartbeat = new Worker(new URL("./heartbeat.worker.ts", import.meta.url), {
+    type: "module",
+  });
+  heartbeat.onmessage = () => {
+    const state = awareness?.getLocalState();
+    if (state) {
+      awareness!.setLocalState(state); // bumps the clock and emits "update", which you already forward
+    }
+  };
+
   connect();
 
   return {
@@ -283,6 +294,7 @@ export function createSyncProvider(doc: Y.Doc, options: SyncProviderOptions): Sy
     destroy() {
       destroyed = true;
       clearTimeout(retryTimer);
+      heartbeat.terminate();
 
       if (typeof window !== "undefined") {
         window.removeEventListener("online", onOnline);

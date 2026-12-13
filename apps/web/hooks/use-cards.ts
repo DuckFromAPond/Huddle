@@ -5,6 +5,12 @@ import type * as Y from "yjs";
 import { cardsMap, getCards } from "@/lib/doc/cards";
 import type { Card } from "@/lib/schema";
 
+/** Shallow compare: anything nested (arrays/objects) counts as changed, which only costs a render. */
+function sameCard(a: Card, b: Card) {
+  const keys = Object.keys(b) as (keyof Card)[];
+  return keys.length === Object.keys(a).length && keys.every((k) => a[k] === b[k]);
+}
+
 /** A tiny external store over one doc's cards: rebuilds the snapshot only after a change. */
 function createCardsStore(doc: Y.Doc) {
   let snapshot: Card[] = getCards(doc);
@@ -26,15 +32,19 @@ function createCardsStore(doc: Y.Doc) {
 
     getSnapshot() {
       if (dirty) {
-        snapshot = getCards(doc);
+        const prev = new Map(snapshot.map((c) => [c.id, c]));
+        snapshot = getCards(doc).map((c) => {
+          const old = prev.get(c.id);
+          return old && sameCard(old, c) ? old : c; // reuse the old object so memo can skip it
+        });
         dirty = false;
       }
-      return snapshot; // same array until something changes, as useSyncExternalStore requires
+      return snapshot;
     },
   };
 }
 
-// one store per doc, shared by every component that reads it; dropped with the doc
+// one store per doc, shared by every component that reads it. dropped with the doc
 const stores = new WeakMap<Y.Doc, ReturnType<typeof createCardsStore>>();
 
 /**

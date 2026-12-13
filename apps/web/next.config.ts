@@ -12,7 +12,7 @@ const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // features the app never uses, switched off for it and anything it embeds
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  // HTTPS only. Start short; raise to 31536000 (a year) once production is confirmed working
+  // TODO HTTPS only. Start short; raise to 31536000 when prod works
   ...(isProd
     ? [{ key: "Strict-Transport-Security", value: "max-age=300; includeSubDomains" }]
     : []),

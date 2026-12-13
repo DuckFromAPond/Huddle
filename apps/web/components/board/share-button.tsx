@@ -86,7 +86,7 @@ export function ShareButton({ onExport }: { onExport: () => void }) {
               <Text className="text-sm text-destructive">
                 This project is too big to share live. Export a copy and send the file instead.
               </Text>
-              <Button variant="secondary" className="self-start" onClick={stop}>
+              <Button variant="destructive" className="self-start" onClick={stop}>
                 <Square aria-hidden="true" />
                 Stop session
               </Button>
@@ -162,7 +162,7 @@ function InviteLink({ onStop }: { onStop: () => void }) {
           value={link ?? ""}
           aria-label="Invite link"
           onFocus={(e) => e.currentTarget.select()}
-          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm"
         />
         <Button variant="secondary" onClick={copy}>
           <IconSwap from={LinkIcon} to={Check} swapped={copied} rotate={false} />
@@ -180,7 +180,11 @@ function InviteLink({ onStop }: { onStop: () => void }) {
         </Text>
       </div>
       <div className="flex gap-2">
-        <Button variant="ghost" className="text-destructive" onClick={onStop}>
+        <Button
+          variant="ghost"
+          className="text-destructive hover:bg-destructive/20 hover:text-destructive focus-visible:outline-destructive dark:hover:bg-destructive/30"
+          onClick={onStop}
+        >
           <Square aria-hidden="true" />
           Stop session
         </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, memo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, X } from "lucide-react";
 import { useProject } from "@/context/proj-context";
@@ -27,8 +27,8 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import { downloadProject } from "@/lib/doc/download";
 
-/** Floating bar at the bottom of the board: ☰ menu, Add card, Search. */
-export function BoardDock({
+/** Floating bar at the bottom of the board: Burger menu, Add card, Search. */
+export const BoardDock = memo(function BoardDock({
   canEdit,
   onAddCard,
   query,
@@ -258,4 +258,4 @@ export function BoardDock({
       />
     </div>
   );
-}
+});

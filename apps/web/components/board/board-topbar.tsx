@@ -87,7 +87,7 @@ export function BoardTopbar() {
           className="grid size-8 place-items-center rounded-lg hover:bg-secondary-hover"
         >
           <span className="flex size-6 items-center justify-center rounded-full">
-            <Image src="/logo.svg" alt="" width={28} height={28} />
+            <Image src="/logo.svg" alt="" width={28} height={28} loading="eager" />
           </span>
         </Link>
         <ProjectTitle />

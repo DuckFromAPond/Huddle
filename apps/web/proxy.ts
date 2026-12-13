@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const APP_ORIGIN = process.env.APP_ORIGIN ?? "http://app.localhost:3000";
-const LANDING_ENABLED = false;
+const LANDING_ENABLED = false; // TODO switch and prob delete when done
 
 function nonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));

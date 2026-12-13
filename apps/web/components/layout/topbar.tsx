@@ -18,7 +18,7 @@ function Topbar({ className }: React.ComponentProps<"header">) {
         <SidebarTrigger className="m-1.5 max-md:hidden" />
         <MobileNav className="m-1.5 md:hidden" />
         <Link href="/projects" className="flex items-center gap-2 px-2">
-          <Image src="/logo.svg" alt="" width={28} height={28} />
+          <Image src="/logo.svg" alt="" width={28} height={28} loading="eager" />
           <span className="text-base font-semibold tracking-tight">Huddle</span>
         </Link>
       </div>
