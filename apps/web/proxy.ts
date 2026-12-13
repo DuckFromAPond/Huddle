@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const APP_ORIGIN = process.env.APP_ORIGIN ?? "http://app.localhost:3000";
 const LANDING_ENABLED = false; // TODO switch and prob delete when done
 
 function nonce(): string {
@@ -20,8 +19,8 @@ function policy(nonce: string): string {
   ].join("; ");
 }
 
-/** Continues the request with a fresh nonce: Next stamps it on its own scripts, the layout passes it on. */
-function withCsp(req: NextRequest): NextResponse {
+/** Continues (or rewrites) the request with a fresh nonce: Next stamps it on its scripts, the layout passes it on. */
+function withCsp(req: NextRequest, rewriteTo?: URL): NextResponse {
   const value = nonce();
   const csp = policy(value);
 
@@ -29,7 +28,9 @@ function withCsp(req: NextRequest): NextResponse {
   headers.set("x-nonce", value);
   headers.set("Content-Security-Policy", csp);
 
-  const res = NextResponse.next({ request: { headers } });
+  const res = rewriteTo
+    ? NextResponse.rewrite(rewriteTo, { request: { headers } })
+    : NextResponse.next({ request: { headers } });
   res.headers.set("Content-Security-Policy", csp);
   // trial run: reports Trusted Types problems in the console without blocking anything
   res.headers.set("Content-Security-Policy-Report-Only", "require-trusted-types-for 'script'");
@@ -37,24 +38,7 @@ function withCsp(req: NextRequest): NextResponse {
 }
 
 export function proxy(req: NextRequest) {
-  const host = req.headers.get("host") ?? "";
-  const { pathname, search } = req.nextUrl;
-
-  const isAppHost = host.startsWith("app.");
-
-  if (isAppHost) {
-    // the landing page must not be reachable on the app domain
-    if (pathname === "/" || pathname.startsWith("/welcome")) {
-      return NextResponse.redirect(new URL("/projects", req.url));
-    }
-    return withCsp(req);
-  }
-
-  // main domain: "/" shows the landing page, everything else goes to the app domain
-  if (LANDING_ENABLED && pathname === "/") {
-    return NextResponse.rewrite(new URL("/welcome", req.url));
-  }
-  return NextResponse.redirect(new URL(pathname + search, APP_ORIGIN));
+  return withCsp(req);
 }
 
 export const config = {

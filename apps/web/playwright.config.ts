@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: "**/*.e2e.ts",
   use: {
-    baseURL: "http://app.localhost:3000",
+    baseURL: "http://localhost:3000",
     reducedMotion: "reduce",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

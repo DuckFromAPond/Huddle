@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// FIXME when other is done please work on this
+/** "/" goes straight to the app  */
 export default function Home() {
   redirect("/projects");
 }

@@ -9,4 +9,4 @@ npm install
 npm run dev
 ```
 
-Open [http://app.localhost:3000](http://app.localhost:3000).
+Open [http://localhost:3000](http://localhost:3000).

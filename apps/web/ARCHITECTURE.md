@@ -7,20 +7,29 @@ This document explains how the Huddle web app stores, merges, and displays data.
 Each layer only calls the layers under it: components use hooks, hooks use `lib/`, and `lib/schema.ts` imports from nothing else in the app.
 
 ```text
-proxy.ts          host split: app.localhost serves the app; other hosts redirect to it
-                  (the landing page on the main host is turned off for now)
+proxy.ts          adds the Content Security Policy to every page;
+
 app/              routes (App Router); route groups (landing), (dashboard), (board);
                   error.tsx and not-found.tsx
+
 components/       UI, grouped by where it appears: layout/, settings/, project/, board/, ui/
+
 hooks/            the bridge between external state and React (useSyncExternalStore)
+
 context/          the open project and the live session, shared with everything under a board
+
 lib/
   sync/           live sessions: provider, encryption, invite links, presence, relay address
+
   doc/            pure Yjs logic: cards, columns, project meta, activity, text diffing
+
   storage/        browser only: open, create, import, and delete projects (IndexedDB),
                   the dashboard index (localStorage), persistent storage
+
   schema.ts       types, limits, and defaults shared by everything above
+  
   identity.ts, preferences.ts, theme.ts, routes.ts
+  
 tests/            unit tests (Node.js) and browser tests (*.browser.test.ts, Chromium)
 ```
 
@@ -188,14 +197,16 @@ Presence uses the y-protocols `Awareness` type. Each client shares `{ user, card
 
 The app uses the Next.js App Router with three route groups:
 
-| Route            | Group         | Page                                  |
-| ---------------- | ------------- | ------------------------------------- |
-| `/projects`      | `(dashboard)` | The project list.                     |
-| `/projects/<id>` | `(board)`     | The board for one project.            |
-| `/welcome`       | `(landing)`   | The landing page. Turned off for now. |
-
+| Route            | Group         | Page                                                              |
+| ---------------- | ------------- | ----------------------------------------------------------------- |
+| `/`              | —             | The landing page. Redirects to `/projects` while it's turned off. |
+| `/projects`      | `(dashboard)` | The project list.                                                 |
+| `/projects/<id>` | `(board)`     | The board for one project.                                        |
+| `/welcome`       | `(landing)`   | The landing page's route. `proxy.ts` serves it at `/`.            |
 - The project ID in the URL is the full ID.
-- An open card lives in the URL as `?card=<id>`, so you can share a link to a card, and the browser's Back button closes it.
+- The whole app runs on one address. Projects live in IndexedDB, which belongs to one exact address, so moving the app to another address leaves every user's projects behind. Only export and import carry them over.
+- An open card lives in the URL as `?card=<id>`, so you can share a link to a card, and the browser's Back button closes it. `useCardParam` writes it with `history.pushState`, so a card opens without a page navigation and a live session's `#key` stays in the URL. Switching from one open card to another replaces the history entry, so Back closes the window instead of stepping through cards.
+- The card opens in a floating window. It isn't modal: the board stays usable behind it, and Escape closes it only when focus is inside it.
 - `proxy.ts` must stay in the app's root folder, not in `app/`.
 - `app/error.tsx` catches errors that nothing else handles. `app/not-found.tsx` handles unknown routes.
 

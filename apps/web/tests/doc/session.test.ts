@@ -24,7 +24,7 @@ function memoryStorage() {
 /** Minimal browser: location (with hash), history.replaceState, localStorage, sessionStorage. */
 function fakeBrowser(hash = "", local = memoryStorage()) {
   const location = {
-    origin: "http://app.localhost:3000",
+    origin: "http://localhost:3000",
     pathname: "/projects/p1",
     search: "",
     hash,
@@ -119,6 +119,6 @@ describe("share link keys", () => {
   });
 
   it("builds the invite link with the key after #", () => {
-    expect(inviteUrl("p1", KEY)).toBe(`http://app.localhost:3000/projects/p1#${KEY}`);
+    expect(inviteUrl("p1", KEY)).toBe(`http://localhost:3000/projects/p1#${KEY}`);
   });
 });

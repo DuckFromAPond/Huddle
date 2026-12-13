@@ -44,7 +44,7 @@ You need Node.js 20.9 or later.
    npm run dev
    ```
 
-2. Open [http://app.localhost:3000](http://app.localhost:3000).
+2. Open [http://localhost:3000](http://localhost:3000).
 
 To try sharing locally, start the relay in a second terminal:
 
@@ -90,7 +90,8 @@ Projects live in your browser's storage, so clearing site data deletes them. To 
 2. A "changed while you were away" summary
 3. Comments
 4. Custom columns: add, rename, and reorder
-5. Self-hosting
+5. Landing page
+6. Self-hosting
 
 ## Learn more
 
