@@ -25,10 +25,10 @@ Select **Share**, start a session, and send the link. Everyone edits the same bo
 
 ## Features
 
-- A kanban board with drag and drop by mouse, touch, or keyboard
-- Card details with priority, a live description, and activity history
-- Live sharing with an invite link, presence, and a connection status
-- Search with `/`, view preferences, and light and dark themes
+- A kanban board with drag and drop, including by keyboard
+- Card details with priority, a shared description, and activity history
+- Live sharing through a persistent link
+- Search with `/`, and light and dark themes
 - Import and export as JSON
 
 ## Get started
