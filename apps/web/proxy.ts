@@ -1,7 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const LANDING_ENABLED = false; // TODO switch and prob delete when done
-
 function nonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return btoa(String.fromCharCode(...bytes));
