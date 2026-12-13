@@ -10,7 +10,8 @@
     "test": "vitest",
     "types": "wrangler types",
     "format": "prettier --write . --ignore-path ../../.prettierignore",
-    "format:check": "prettier --check . --ignore-path ../../.prettierignore"
+    "format:check": "prettier --check . --ignore-path ../../.prettierignore",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",

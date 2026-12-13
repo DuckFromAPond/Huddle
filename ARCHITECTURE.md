@@ -3,7 +3,7 @@
 This document explains how Huddle's parts fit together. Read it first, then read the document for the part you're changing:
 
 - [apps/web/ARCHITECTURE.md](apps/web/ARCHITECTURE.md): the UI, the data model, storage, and the sync client
-- [apps/realtime/ARCHITECTURE.md](apps/realtime/ARCHITECTURE.md): the relay
+- [apps/realtime/ARCHITECTURE.md](apps/realtime/ARCHITECTURE.md): the relay's protocol, limits, and cleanup
 
 ## Bird's-eye view
 

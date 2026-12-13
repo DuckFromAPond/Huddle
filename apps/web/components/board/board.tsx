@@ -54,10 +54,11 @@ export function Board() {
   // after a drop: the column to land on before snapping comes back (snapping stays off until then)
   const [settleTo, setSettleTo] = useState<number | null>(null);
 
-  // Land on the drop column, then turn snapping back on. Turning it on mid-way makes mandatory
-  // snapping jump to whichever column is nearest, which is often not the one you dropped into.
+  // Land on the drop column, then turn snapping back on.
+  // Turning it on mid-way makes mandatory snapping jump to whichever column is nearest
   useLayoutEffect(() => {
     if (settleTo === null) return;
+
     const track = trackRef.current;
     const column = track?.children[settleTo] as HTMLElement | undefined;
 

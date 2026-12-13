@@ -1,12 +1,13 @@
 # Relay architecture
 
-The relay stores and forwards encrypted messages for live sessions. It runs on Cloudflare Workers, with one Durable Object for each room. For how the relay fits into Huddle, read the [root architecture document](../../ARCHITECTURE.md).
+The relay stores and forwards encrypted messages for live sessions. It runs on Cloudflare Workers, with one Durable Object for each room. For the steps of a live session and what the relay can and can't see, read the [root architecture document](../../ARCHITECTURE.md#a-live-session).
 
 ## Design rules
 
 - **Never read a payload.** The relay reads only the first byte of each message, which is the message type. Everything after it is ciphertext.
 - **Keep the logic portable.** `src/core/` has no Cloudflare imports. Adapters connect it to a platform, so tests run it with fakes.
 - **Close with a reason.** When the relay rejects a message, it closes the socket with a code, so the client doesn't think the message arrived.
+- **One Durable Object for each room.** A Durable Object runs one request at a time, so every client in a room sees updates in the same order without locks.
 
 ## Code map
 
