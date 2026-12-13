@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     projects: [
       {
-        extends: true, // inherit the alias
+        extends: true,
         test: { name: "core", environment: "node", include: ["tests/core/**/*.test.ts"] },
       },
       {
@@ -19,7 +19,6 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             wrangler: { configPath: "./wrangler.jsonc" },
-            // the tests connect from localhost; don't depend on the gitignored .dev.vars
             miniflare: { bindings: { ALLOWED_ORIGINS: "http://localhost:3000" } },
           }),
         ],

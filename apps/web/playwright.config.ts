@@ -17,7 +17,7 @@ export default defineConfig({
     },
     {
       command: "npm --prefix ../realtime run dev",
-      port: 8787, // wait for the port; the relay's root URL may 404, which `url` would treat as not ready
+      port: 8787,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
