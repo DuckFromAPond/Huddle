@@ -18,4 +18,16 @@ describe("roomUrl", () => {
     vi.stubEnv("NEXT_PUBLIC_RELAY_URL", undefined);
     expect(roomUrl("a/b?c")).toBe("ws://localhost:8787/rooms/a%2Fb%3Fc");
   });
+
+  it("refuses to guess a relay in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_RELAY_URL", undefined);
+    expect(() => roomUrl("abc-123")).toThrow(/NEXT_PUBLIC_RELAY_URL/);
+  });
+
+  it("refuses an unencrypted relay in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_RELAY_URL", "ws://relay.example.com");
+    expect(() => roomUrl("abc-123")).toThrow(/wss/);
+  });
 });

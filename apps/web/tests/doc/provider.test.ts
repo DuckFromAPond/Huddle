@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
-import { createSyncProvider, type SyncStatus } from "@/lib/sync/provider";
+import { createSyncProvider, type SyncStatus, type SyncProviderOptions } from "@/lib/sync/provider";
 import { CloseCode, MessageType, frame } from "@/lib/sync/protocol";
 import { aesCodec, generateSessionKey, type Codec } from "@/lib/sync/crypto";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
@@ -362,7 +362,7 @@ describe("SyncProvider presence (awareness)", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  function withPresence(name: string) {
+  function withPresence(name: string, heartbeat?: SyncProviderOptions["heartbeat"]) {
     const doc = new Y.Doc();
     const awareness = new Awareness(doc);
     awareness.setLocalState({ user: { id: name, name, color: "#007190" }, card: null });
@@ -370,6 +370,7 @@ describe("SyncProvider presence (awareness)", () => {
     const provider = createSyncProvider(doc, {
       url: "ws://relay/rooms/r",
       awareness,
+      heartbeat,
       createSocket: (url) => {
         const s = new FakeSocket(url);
         sockets.push(s);
@@ -504,5 +505,27 @@ describe("SyncProvider presence (awareness)", () => {
     expect(presence.length).toBeGreaterThan(0);
     for (const m of presence) expect(new TextDecoder().decode(m)).not.toContain("Secret");
     awareness.destroy();
+  });
+
+  it("re-sends its presence on every heartbeat, so a background tab isn't timed out", async () => {
+    let tick = () => {};
+    let stopped = false;
+    const a = withPresence("Heron", (t) => {
+      tick = t;
+      return () => {
+        stopped = true;
+      };
+    });
+    a.socket().open();
+    await flush();
+    a.socket().sent = [];
+
+    tick(); // what the worker does every 10 s
+    await flush();
+    expect(namesSeenFrom(a.presenceSent())).toEqual(["Heron"]);
+
+    a.provider.destroy();
+    expect(stopped).toBe(true); // no leaked worker after stop session
+    a.awareness.destroy();
   });
 });

@@ -13,8 +13,9 @@ app/              routes (App Router); route groups (landing), (dashboard), (boa
                   error.tsx and not-found.tsx
 components/       UI, grouped by where it appears: layout/, settings/, project/, board/, ui/
 hooks/            the bridge between external state and React (useSyncExternalStore)
-context/          the open project, shared with everything under a board
+context/          the open project and the live session, shared with everything under a board
 lib/
+  sync/           live sessions: provider, encryption, invite links, presence, relay address
   doc/            pure Yjs logic: cards, columns, project meta, activity, text diffing
   storage/        browser only: open, create, import, and delete projects (IndexedDB),
                   the dashboard index (localStorage), persistent storage
@@ -144,6 +145,45 @@ When a change would make an older version misread a document, increase `SCHEMA_V
 
 Each device has an author: a stable ID, a display name, and a color, stored in localStorage. Every activity event records its author. The ID stays the same when the name changes, so events from one person always match.
 
+## Live sessions
+
+The code in `lib/sync/` connects an open `Y.Doc` to a relay room. `SyncProvider` in `context/sync-context.tsx` starts and stops it for the UI.
+
+### Provider
+
+`createSyncProvider` sends local updates, applies remote ones, and reconnects when the connection drops.
+
+- Every message is one type byte followed by a payload. The type byte travels in the clear, so the relay can route the message. The payload is encrypted.
+- Messages leave in the order they were made, even though encryption is asynchronous.
+- Updates from the relay carry a `remote` origin, so the provider never sends them back.
+- Reconnects back off from 1 to 30 seconds, and retry right away when the browser comes back online.
+- If the relay closes the connection because the project is too big, the status becomes `too-large` and the provider stops retrying.
+
+### Encryption
+
+The codec is `compressed(aesCodec(key))`: deflate first, then AES-GCM with a fresh 12-byte nonce for each message. Compression must come before encryption, because encrypted bytes don't compress.
+
+- Decoding refuses output larger than 16 MiB, so a small message can't expand into gigabytes.
+- A message made with another key fails to decrypt and is dropped.
+
+### Invite links
+
+`lib/sync/session.ts` keeps the key and the session state.
+
+| Storage                                       | Holds                                    | Why                                           |
+| --------------------------------------------- | ---------------------------------------- | --------------------------------------------- |
+| The `#fragment`                               | The key, while the session is open       | The browser never sends it to a server.       |
+| localStorage, `huddle:share-key:<id>`         | The key                                  | Sharing again reuses the same link.           |
+| sessionStorage, `huddle:in-session:<id>`      | Whether this tab is in the session       | A refresh rejoins. A new tab doesn't.         |
+
+### Presence
+
+Presence uses the y-protocols `Awareness` type. Each client shares `{ user, card }`: its name and color, and the ID of the card it has open.
+
+- Presence is never stored. The relay forwards it and forgets it.
+- Peers drop anyone they haven't heard from in 30 seconds. To stay listed in a background tab, the provider re-sends its presence every 10 seconds from `heartbeat.worker.ts`, because browsers throttle timers in background tabs but not in workers.
+- `useAway` clears `card` after 5 minutes without input, or 30 seconds with the tab hidden. The person stays in the session. Only the "viewing" signal stops.
+
 ## Routing
 
 The app uses the Next.js App Router with three route groups:
@@ -210,6 +250,8 @@ The tests are in `tests/`. They cover the document logic: cards, ordering, merge
 - `sync` exchanges updates between two documents, like a network.
 
 To test a merge, fork a document, make different edits on each copy, sync them, and compare the results.
+
+`tests/doc/provider.test.ts` drives the provider with a fake socket and a fake heartbeat, so it runs in Node.js. `tests/e2e/` holds Playwright tests: accessibility checks in both themes, and a two-browser sync test that needs the relay running.
 
 ## Add a field to cards
 

@@ -2,32 +2,33 @@
 
 Huddle is a local-first kanban app for short-lived collaborations: a class project, a hackathon, or a small feature. Share a board with a link and edit it together in real time.
 
-<!-- TODO: screenshot or short GIF of the board: drag a card, open the detail panel -->
+<!-- TODO: screenshot or short GIF of the board-->
 
-> **Status:** the board and live sharing work today. End-to-end encryption is in progress. See the [roadmap](#roadmap).
+> **Status:** the board, live sharing, and end-to-end encryption work today. See the [roadmap](#roadmap).
 
-## Why 
+## Why Huddle
 
-Tools like Jira and Linear target long-running teams: before you can track three tasks with two friends, everyone needs an account and a workspace. Huddle skips all that. Your boards stay on your device, and shared boards are end-to-end encrypted, so not even the server can read them.
+Tools like Jira and Linear target long-running teams: before you can track three tasks with two friends, everyone needs an account and a workspace. Huddle skips all that. Your boards stay in your browser, and shared boards are end-to-end encrypted, so not even the server can read them.
 
-- **Private.** A project you never share never touches the network.
-- **Secure.** No accounts means no passwords to leak. The encryption key travels in the link's `#fragment`, which browsers never send to a server.
-- **Accessible.** Everything works with a keyboard and a screen reader, and Huddle respects your text-size and reduced-motion settings.
-- **No conflicts.** Each project is a [Yjs](https://yjs.dev) document, so offline and simultaneous edits merge automatically.
+- **Private:** a project you never share never touches the network.
+- **Secure:** no accounts means no passwords to leak. The encryption key travels in the link's `#fragment`, which browsers never send to a server.
+- **Accessible:** everything works with a keyboard and a screen reader, and Huddle respects your text-size and reduced-motion settings.
+- **No conflicts:** each project is a [Yjs](https://yjs.dev) document, so offline and simultaneous edits merge automatically.
 
 ## Sharing
 
-Select **Share**, start a session, and send the link. Everyone edits the same board in real time.
+Select **Share**, start a session, and send the link. Everyone edits the same board in real time, and avatars show who's here and which card each person has open.
 
 - Anyone with the link can edit, so share it only with people you trust.
+- **Reset link** creates a new key. Old links stop working.
+- **Stop session** only disconnects you. Everyone keeps their own copy.
 - The relay deletes a session's data about 15 minutes after everyone leaves.
-- Stopping a session only disconnects you. Everyone keeps their own copy.
 
 ## Features
 
 - A kanban board with drag and drop by mouse, touch, or keyboard
 - Card details with priority, a live description, and activity history
-- Live sharing with an invite link and a connection status
+- Live sharing with an invite link, presence, and a connection status
 - Search with `/`, view preferences, and light and dark themes
 - Import and export as JSON
 
@@ -35,38 +36,65 @@ Select **Share**, start a session, and send the link. Everyone edits the same bo
 
 You need Node.js 20.9 or later.
 
-```bash
-cd apps/web
-npm install
-npm run dev
-```
+1. Start the web app:
 
-Open [http://app.localhost:3000](http://app.localhost:3000).
+   ```bash
+   cd apps/web
+   cp .env.example .env.local
+   npm install
+   npm run dev
+   ```
+
+2. Open [http://app.localhost:3000](http://app.localhost:3000).
 
 To try sharing locally, start the relay in a second terminal:
 
 ```bash
 cd apps/realtime
+cp .dev.vars.example .dev.vars
 npm install
-echo "ALLOWED_ORIGINS=http://app.localhost:3000" > .dev.vars
 npm run dev
 ```
 
+The defaults in both example files work for local development, so you don't need to edit them.
+
+### Environment variables
+
+| App             | File         | Variable                | Purpose                                                                    |
+| --------------- | ------------ | ----------------------- | -------------------------------------------------------------------------- |
+| `apps/web`      | `.env.local` | `NEXT_PUBLIC_RELAY_URL` | The relay's address. Defaults to `ws://localhost:8787` in development.     |
+| `apps/web`      | `.env.local` | `APP_ORIGIN`            | The app's origin. Requests to other hosts redirect here.                   |
+| `apps/realtime` | `.dev.vars`  | `ALLOWED_ORIGINS`       | A comma-separated list of origins that may connect. Matches are exact.     |
+
+Don't commit `.env.local` or `.dev.vars`.
+
+## Deploy
+
+1. Deploy the relay from `apps/realtime`. Set `ALLOWED_ORIGINS` to your app's origin, for example `https://app.huddle.com`, in the `vars` block of `wrangler.jsonc`. Then run:
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+2. Deploy `apps/web` to any Next.js host, with these variables set in the host's settings:
+
+   - `NEXT_PUBLIC_RELAY_URL`: the relay's `wss://` address. Set it before you build: the build bakes it into the client code, and the build fails without it.
+   - `APP_ORIGIN`: the app's origin, for example `https://app.huddle.com`.
+
 ## Your data
 
-Projects live in your browser's storage, so clearing site data deletes them. To keep a copy, open the board's menu and choose **Export**. Until encryption ships, the relay can read the changes in a shared session.
+Projects live in your browser's storage, so clearing site data deletes them. To keep a copy, open the board's menu and choose **Export**.
 
 ## Roadmap
 
-1. End-to-end encryption: AES-GCM, with the key in the URL fragment
-2. Presence and live cursors
-3. More keyboard controls
-4. A "changed while you were away" summary
-5. Comments
-6. Custom columns: add, rename, and reorder
-7. Self-hosting
+1. More keyboard controls
+2. A "changed while you were away" summary
+3. Comments
+4. Custom columns: add, rename, and reorder
+5. Self-hosting
 
 ## Learn more
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): how Huddle stores, merges, and syncs data
-- [apps/web/ARCHITECTURE.md](apps/web/ARCHITECTURE.md): the web app in detail
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the parts fit together, and the security model
+- [apps/web/ARCHITECTURE.md](apps/web/ARCHITECTURE.md): the web app, the data model, and sync
+- [apps/realtime/ARCHITECTURE.md](apps/realtime/ARCHITECTURE.md): the relay
