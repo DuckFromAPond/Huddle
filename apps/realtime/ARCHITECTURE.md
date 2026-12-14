@@ -7,7 +7,18 @@ The relay stores and forwards encrypted messages for live sessions. It runs on C
 - **Never read a payload.** The relay reads only the first byte of each message, which is the message type. Everything after it is ciphertext.
 - **Keep the logic portable.** `src/core/` has no Cloudflare imports. Adapters connect it to a platform, so tests run it with fakes.
 - **Close with a reason.** When the relay rejects a message, it closes the socket with a code, so the client doesn't think the message arrived.
-- **One Durable Object for each room.** A Durable Object runs one request at a time, so every client in a room sees updates in the same order without locks.
+
+## Durable Objects
+
+A Durable Object is a single instance of a class that Cloudflare runs in one place, with its own storage. `idFromName(<room-id>)` always returns the same object, so every client in a room connects to the same instance.
+
+The relay depends on three of its properties:
+
+- **One request at a time.** The object handles events in order, so every client sees updates in the same order without locks.
+- **Its own storage.** The log lives in the object's SQLite storage, so it survives restarts and needs no database.
+- **Hibernation.** `room.ts` accepts sockets with `ctx.acceptWebSocket`, so Cloudflare can evict an idle room from memory while its sockets stay open. When a message arrives, the constructor runs again and rebuilds the relay. Keep anything that must survive in storage or in a socket's attachment, not only in a field.
+
+Alarms handle cleanup. See [Cleanup](#cleanup).
 
 ## Code map
 
@@ -44,6 +55,19 @@ Every message is binary: one type byte, then the payload. The relay ignores text
 | 2    | `Snapshot`        | client to relay          | Replaces the log, if this client was asked for a snapshot.   |
 | 3    | `SyncDone`        | relay to client          | Sent after the log replay on connect.                        |
 | 4    | `SnapshotRequest` | relay to one client      | Asks that client for its full state.                         |
+
+## Storage
+
+Each room keeps its log in two SQLite tables in its Durable Object storage. Both hold only ciphertext.
+
+| Table      | Holds                                                               |
+| ---------- | ------------------------------------------------------------------- |
+| `updates`  | One row for each encrypted update, in arrival order (`seq`).        |
+| `snapshot` | At most one row: an encrypted copy of the whole document.           |
+
+A client that joins receives the snapshot, then every update in order, then `SyncDone`.
+
+The relay never stores presence, keys, names, or project IDs. Each socket carries only a random connection ID.
 
 ### Snapshots
 

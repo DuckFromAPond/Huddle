@@ -16,6 +16,7 @@ import { MOBILE_QUERY } from "@/hooks/use-mobile";
 import { useState, useEffect } from "react";
 import { useOpenSettings } from "@/components/settings/settings-dialog";
 import { IconSwap } from "@/components/ui/icon-swap";
+import { projectPath } from "@/lib/routes";
 
 export function MobileNav({ className }: { className?: string }) {
   const { recent } = useRecentProjects();
@@ -47,7 +48,7 @@ export function MobileNav({ className }: { className?: string }) {
             <DropdownMenuGroup>
               <DropdownMenuLabel>Recent</DropdownMenuLabel>
               {recent.map((p) => (
-                <DropdownMenuItem key={p.id} render={<Link href={`/projects/${p.id}`} />}>
+                <DropdownMenuItem key={p.id} render={<Link href={projectPath(p.id)} />}>
                   <span className="truncate">{p.title}</span>
                 </DropdownMenuItem>
               ))}

@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { motion, useReducedMotion } from "motion/react";
 import { downloadProject } from "@/lib/doc/download";
+import { projectPath } from "@/lib/routes";
 
 /** Floating bar at the bottom of the board: Burger menu, Add card, Search. */
 export const BoardDock = memo(function BoardDock({
@@ -106,7 +107,7 @@ export const BoardDock = memo(function BoardDock({
       const project = await importProject(await file.text(), getIdentity());
       const newId = project.id;
       await project.close(); // the board page opens it again
-      router.push(`/projects/${newId}`);
+      router.push(projectPath(newId));
     } catch (err) {
       setError(
         err instanceof ImportError ? err.message : "Couldn't import that file. Try another.",
