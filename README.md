@@ -2,6 +2,8 @@
 
 Huddle is a local-first kanban app for short-lived collaborations: a class project, a hackathon, or a small feature. Share a board with a link and edit it together in real time.
 
+<img width="1917" height="862" alt="Screenshot 2026-12-14 022136" src="https://github.com/user-attachments/assets/fc116ae5-2be6-4904-aa9e-94f9324dd059" />
+
 > **Status:** version 1.0 is out! The board, live sharing, and end-to-end encryption all work, and more is on the [roadmap](#roadmap).
 
 ## Why Huddle
