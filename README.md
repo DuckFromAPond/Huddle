@@ -21,9 +21,10 @@ Tools like Jira and Linear target long-running teams: before you can track three
 Select **Share**, start a session, and send the link. Everyone edits the same board in real time, and avatars show who's here and which card each person has open.
 
 - Anyone with the link can edit, so share it only with people you trust.
-- **Reset link** creates a new key. Old links stop working.
-- **Stop session** only disconnects you. Everyone keeps their own copy.
-- The relay deletes a session's data about 15 minutes after everyone leaves.
+- **Stop session** disconnects only you. Everyone else stays connected, and you keep your copy.
+- Edits made while disconnected, offline or after stopping, stay on your device and merge in the next time you join.
+- **Reset link** creates a new key, so old links stop working. Anyone still on the old link keeps editing apart from you until they open the new one.
+- The relay deletes a session's data about 15 minutes after everyone leaves. Nothing is lost: the next person to join uploads their copy.
 
 ## Features
 
