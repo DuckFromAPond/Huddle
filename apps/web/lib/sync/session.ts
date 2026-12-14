@@ -1,4 +1,5 @@
 import { isSessionKeyText } from "@/lib/sync/crypto";
+import { projectPath } from "@/lib/routes";
 
 const keyItem = (projectId: string) => `huddle:share-key:${projectId}`;
 const activeItem = (projectId: string) => `huddle:in-session:${projectId}`;
@@ -49,7 +50,7 @@ export function forgetShareKey(projectId: string): void {
 
 /** The link to send people. */
 export function inviteUrl(projectId: string, key: string): string {
-  return `${window.location.origin}/projects/${encodeURIComponent(projectId)}#${key}`;
+  return `${window.location.origin}${projectPath(projectId)}#${key}`;
 }
 
 // storage can be blocked (privacy settings); the #fragment still works without it

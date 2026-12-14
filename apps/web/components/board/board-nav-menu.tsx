@@ -16,6 +16,7 @@ import { useState } from "react";
 import { IconSwap } from "@/components/ui/icon-swap";
 import { useRecentProjects } from "@/hooks/use-recent-projects";
 import { DockTip } from "@/components/board/dock-tooltip";
+import { projectPath } from "@/lib/routes";
 
 /** The board's burger menu: navigation and file actions */
 export function BoardMenu({
@@ -59,7 +60,7 @@ export function BoardMenu({
           <DropdownMenuGroup>
             <DropdownMenuLabel>Recent</DropdownMenuLabel>
             {others.map((p) => (
-              <DropdownMenuItem key={p.id} render={<Link href={`/projects/${p.id}`} />}>
+              <DropdownMenuItem key={p.id} render={<Link href={projectPath(p.id)} />}>
                 <span className="truncate">{p.title}</span>
               </DropdownMenuItem>
             ))}

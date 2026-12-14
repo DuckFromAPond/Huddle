@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DEFAULT_COLUMNS, type ColumnId } from "@/lib/schema";
 import type { ProjectSummary } from "@/lib/storage/project-index";
 import { Heading, Text } from "@/components/ui/typography";
+import { projectPath } from "@/lib/routes";
 
 const MAX_BARS = 5;
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
@@ -74,7 +75,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
       <ColumnPreview counts={counts} />
       <Heading as="h3" className="line-clamp-1">
         <Link
-          href={`/projects/${project.id}`}
+          href={projectPath(project.id)}
           aria-describedby={metaId}
           className="outline-none after:absolute after:inset-0 after:content-['']"
         >

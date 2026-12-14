@@ -1,5 +1,6 @@
 "use client";
 
+// react, yjs, motion
 import * as Y from "yjs";
 import { useEffect, useId, useState, useRef, useLayoutEffect } from "react";
 import {
@@ -9,7 +10,8 @@ import {
   useMotionValue,
   useReducedMotion,
 } from "motion/react";
-import { GripHorizontal, X } from "lucide-react";
+
+// context, hooks, libs
 import { useCanEdit, useProject } from "@/context/proj-context";
 import { useCardActivity } from "@/hooks/use-card-activity";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -37,6 +39,10 @@ import {
 import { columnName } from "@/lib/doc/columns";
 import { useColumns } from "@/hooks/use-columns";
 import { getIdentity, safeColor } from "@/lib/identity";
+import { cn } from "@/lib/utils";
+
+// components
+import { GripHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Muted, Text, Title } from "@/components/ui/typography";
 import { DeleteCardDialog } from "@/components/board/delete-card-dialog";
@@ -47,7 +53,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { priorityStyle } from "@/components/board/priority-style";
 
 /** How many activity events show before "Show all". */
 const ACTIVITY_PREVIEW = 20;
@@ -89,15 +95,15 @@ function describe(e: CardEvent, doc: Y.Doc): React.ReactNode {
       return (
         <>
           moved this card from{" "}
-          <span className="font-medium text-foreground">{columnName(doc, e.from)}</span> to{" "}
-          <span className="font-medium text-foreground">{columnName(doc, e.to)}</span>
+          <span className="font-medium text-primary">{columnName(doc, e.from)}</span> to{" "}
+          <span className="font-medium text-primary">{columnName(doc, e.to)}</span>
         </>
       );
     case "priority":
       return (
         <>
           set priority to{" "}
-          <span className="font-medium text-foreground">
+          <span className={cn("font-medium", priorityStyle(e.to)?.className ?? "text-foreground")}>
             {PRIORITY_LABELS[e.to as Priority] ?? e.to}
           </span>
         </>
@@ -122,11 +128,6 @@ function isoOrUndefined(ms: number) {
   const d = new Date(ms);
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
-
-const cardSurface =
-  "rounded-lg border-transparent bg-background ring-1 ring-border outline-none transition-colors duration-150 ease-out hover:bg-card focus-visible:ring-2 focus-visible:ring-ring dark:bg-background dark:hover:bg-secondary";
-
-const fieldClass = `${cardSurface} w-full px-3 py-2 text-sm`;
 
 function ActivityItem({ event, doc }: { event: CardEvent; doc: Y.Doc }) {
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -250,7 +251,9 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
             <SelectTrigger
               id={ids.status}
               aria-labelledby={`${ids.status}-label`}
-              className={`${cardSurface} w-full cursor-pointer`}
+              className={
+                "rounded-lg border-transparent bg-background ring-1 ring-border outline-none transition-colors duration-150 ease-out hover:bg-card focus-visible:ring-2 focus-visible:ring-ring dark:bg-background dark:hover:bg-secondary w-full cursor-pointer"
+              }
             >
               <SelectValue />
             </SelectTrigger>
@@ -279,7 +282,9 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
             <SelectTrigger
               id={ids.priority}
               aria-labelledby={`${ids.priority}-label`}
-              className={`${cardSurface} w-full cursor-pointer`}
+              className={
+                "rounded-lg border-transparent bg-background ring-1 ring-border outline-none transition-colors duration-150 ease-out hover:bg-card focus-visible:ring-2 focus-visible:ring-ring dark:bg-background dark:hover:bg-secondary w-full cursor-pointer"
+              }
             >
               <SelectValue />
             </SelectTrigger>
@@ -307,7 +312,9 @@ function CardFields({ card, onDeleted }: { card: Card; onDeleted: () => void }) 
           onChange={(e) =>
             description && applyTextDiff(description, descriptionValue, e.target.value)
           }
-          className={`${fieldClass} min-h-24 resize-y field-sizing-content group-has-[label:hover]:bg-background dark:group-has-[label:hover]:bg-background`}
+          className={
+            "rounded-lg border-transparent bg-background ring-1 ring-border outline-none transition-colors duration-150 ease-out hover:bg-card focus-visible:ring-2 focus-visible:ring-ring dark:bg-background dark:hover:bg-secondary w-full px-3 py-2 text-sm min-h-24 resize-y field-sizing-content group-has-[label:hover]:bg-background dark:group-has-[label:hover]:bg-background"
+          }
         />
 
         {canEdit && (

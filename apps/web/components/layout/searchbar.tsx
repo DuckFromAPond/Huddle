@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useProjectList } from "@/hooks/use-project-list";
+import { projectPath } from "@/lib/routes";
 
 const MAX_RESULTS = 6;
 
@@ -34,7 +35,7 @@ function SearchBar({ className }: React.ComponentProps<"div">) {
   function select(id: string) {
     setQuery("");
     setOpen(false);
-    router.push(`/projects/${id}`);
+    router.push(projectPath(id));
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {

@@ -1,21 +1,12 @@
-import { ArrowDown, ArrowUp, CircleAlert, Minus } from "lucide-react";
-
 import { PRIORITY_LABELS } from "@/lib/schema";
 import type { Card } from "@/lib/schema";
 import { Title, Text } from "@/components/ui/typography";
 import type { RemoteChange } from "@/lib/doc/remote-changes";
 import { Avatar } from "@/components/board/presence";
 import type { Person } from "@/lib/sync/presence";
+import { priorityStyle } from "@/components/board/priority-style";
 
 import { cn } from "@/lib/utils";
-
-// only priorities worth noticing appear on the card face
-const SHOWN_PRIORITY = {
-  low: { icon: ArrowDown, className: "text-muted-foreground" },
-  medium: { icon: Minus, className: "text-foreground" },
-  high: { icon: ArrowUp, className: "text-highlight-text" },
-  urgent: { icon: CircleAlert, className: "text-destructive" },
-} as const;
 
 const MAX_VIEWERS = 2;
 
@@ -29,10 +20,7 @@ export function CardItem({
   remoteChange?: RemoteChange;
   viewers?: Person[];
 }) {
-  const priority =
-    card.priority in SHOWN_PRIORITY
-      ? SHOWN_PRIORITY[card.priority as keyof typeof SHOWN_PRIORITY]
-      : null;
+  const priority = priorityStyle(card.priority);
 
   const showPriority = priority && card.status !== "done";
   const watcher = viewers[0];

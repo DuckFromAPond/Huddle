@@ -10,6 +10,7 @@ import { Sidebar, SidebarContent, SidebarFooter } from "@/components/ui/sidebar"
 import { useRecentProjects } from "@/hooks/use-recent-projects";
 import { HoverGroup } from "@/components/layout/hover-group";
 import { useOpenSettings } from "@/components/settings/settings-dialog";
+import { projectPath } from "@/lib/routes";
 
 const MAX_RECENTS = 8;
 
@@ -68,7 +69,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                   {recent.map((project) => (
                     <li key={project.id}>
                       <Link
-                        href={`/projects/${project.id}`}
+                        href={projectPath(project.id)}
                         data-hover-item
                         className="block truncate rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:text-sidebar-foreground"
                       >
