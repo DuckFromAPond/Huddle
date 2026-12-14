@@ -4,7 +4,14 @@ import AxeBuilder from "@axe-core/playwright";
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const AVATAR_EXEMPT_RULE = "label-content-name-mismatch";
 
+async function settled(page: Page) {
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))),
+  );
+}
+
 async function expectNoViolations(page: Page) {
+  await settled(page);
   const everything = await new AxeBuilder({ page })
     .withTags(WCAG)
     .disableRules([AVATAR_EXEMPT_RULE])
