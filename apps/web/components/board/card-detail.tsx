@@ -379,7 +379,6 @@ export function CardDetail({ card, onClose }: { card: Card | undefined; onClose:
   const isMobile = useIsMobile();
   const reduceMotion = useReducedMotion();
   const dragControls = useDragControls();
-  const boundsRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
@@ -387,9 +386,42 @@ export function CardDetail({ card, onClose }: { card: Card | undefined; onClose:
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
+  // how far the window can move and stay on screen (offset* ignores transforms)
+  const [bounds, setBounds] = useState({ left: 0, right: 0, top: 0, bottom: 0 });
+  const open = card !== undefined;
+  useLayoutEffect(() => {
+    const win = windowRef.current;
+    if (!open || isMobile || !win) return;
+
+    const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+
+    const measure = () => {
+      const next = {
+        left: -win.offsetLeft,
+        right: Math.max(0, window.innerWidth - win.offsetLeft - win.offsetWidth),
+        top: -win.offsetTop,
+        bottom: Math.max(0, window.innerHeight - win.offsetTop - win.offsetHeight),
+      };
+      setBounds(next);
+      // pull a remembered position back on screen (smaller window, taller card)
+      x.set(clamp(x.get(), next.left, next.right));
+      y.set(clamp(y.get(), next.top, next.bottom));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(win);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [open, isMobile, x, y]);
+
   // Opening or switching cards moves focus into the window (so its name is announced);
   // closing by any route (button, Escape, delete, a peer deleting it) gives focus back.
   const cardId = card?.id;
+
   useEffect(() => {
     const win = windowRef.current;
     const active = document.activeElement;
@@ -416,12 +448,12 @@ export function CardDetail({ card, onClose }: { card: Card | undefined; onClose:
   }
 
   function startDrag(e: React.PointerEvent) {
-    if (isMobile || (e.target as Element).closest("button")) return;
+    if (e.button !== 0 || isMobile || (e.target as Element).closest("button")) return;
     dragControls.start(e);
   }
 
   return (
-    <div ref={boundsRef} className="pointer-events-none fixed inset-0 z-40">
+    <div className="pointer-events-none fixed inset-0 z-40">
       <AnimatePresence>
         {card && (
           <motion.section
@@ -437,7 +469,7 @@ export function CardDetail({ card, onClose }: { card: Card | undefined; onClose:
             dragControls={dragControls}
             dragMomentum={false}
             dragElastic={0}
-            dragConstraints={boundsRef}
+            dragConstraints={bounds}
             style={isMobile ? undefined : { x, y }}
             initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
