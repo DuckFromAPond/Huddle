@@ -48,7 +48,8 @@ A change that breaks one of these needs a strong reason and an update to this do
 2. **Connect.** The provider opens a WebSocket to `/rooms/<room-id>`. The relay checks the `Origin` header, replays the room's log, and sends `SyncDone`.
 3. **Edit.** Each Yjs update is compressed, encrypted, and sent with a one-byte type prefix. The relay appends it to the log and forwards it to everyone else.
 4. **Compact.** When the log grows long, the relay asks one client for a snapshot of the whole document and replaces the log with it.
-5. **Leave.** About 15 minutes after the last person leaves, the relay deletes the room.
+5. **Leave and rejoin.** Stop session closes only this browser's socket. Edits made while disconnected stay in IndexedDB. On every connect, the provider uploads its whole document, so those edits merge in when the browser rejoins.
+6. **Expire.** About 15 minutes after the last person leaves, the relay deletes the room. The link still works: the next person to join refills the room from their copy.
 
 ## Security model
 

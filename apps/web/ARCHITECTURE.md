@@ -4,33 +4,26 @@ This document explains how the Huddle web app stores, merges, and displays data.
 
 ## Code map
 
-Each layer only calls the layers under it: components use hooks, hooks use `lib/`, and `lib/schema.ts` imports from nothing else in the app.
+Each layer calls only the layers under it: `app/` and `components/` use hooks and context, hooks use `lib/`, and `lib/schema.ts` imports nothing else from the app.
 
 ```text
-proxy.ts          adds the Content Security Policy to every page;
-
-app/              routes (App Router); route groups (landing), (dashboard), (board);
-                  error.tsx and not-found.tsx
-
-components/       UI, grouped by where it appears: layout/, settings/, project/, board/, ui/
-
-hooks/            the bridge between external state and React (useSyncExternalStore)
-
-context/          the open project and the live session, shared with everything under a board
+app/                  routes: (landing), (dashboard), (board), plus error and not-found pages
+components/           UI, grouped by where it appears: layout/, settings/, project/, board/, ui/
+context/              the open project and the live session, for everything under a board
+hooks/                connect outside state to React with useSyncExternalStore
 
 lib/
-  sync/           live sessions: provider, encryption, invite links, presence, relay address
+  doc/                pure Yjs logic: cards, columns, project meta, activity, text diffs
+  sync/               live sessions: provider, encryption, invite links, presence
+  storage/            browser only: projects in IndexedDB, the dashboard index in localStorage
+  schema.ts           types, limits, and defaults; imports nothing else from the app
+  identity.ts         this device's author: ID, name, and color
+  preferences.ts      board settings for this device, such as compact cards
+  theme.ts            switches the theme with a cross-fade
+  routes.ts           builds app paths; use projectPath instead of writing "/projects/…"
 
-  doc/            pure Yjs logic: cards, columns, project meta, activity, text diffing
-
-  storage/        browser only: open, create, import, and delete projects (IndexedDB),
-                  the dashboard index (localStorage), persistent storage
-
-  schema.ts       types, limits, and defaults shared by everything above
-  
-  identity.ts, preferences.ts, theme.ts, routes.ts
-  
-tests/            unit tests (Node.js) and browser tests (*.browser.test.ts, Chromium)
+proxy.ts              adds the Content Security Policy to every page
+tests/                unit tests in Node.js; *.browser.test.ts in Chromium
 ```
 
 ## Design rules
@@ -162,6 +155,7 @@ The code in `lib/sync/` connects an open `Y.Doc` to a relay room. `SyncProvider`
 
 `createSyncProvider` sends local updates, applies remote ones, and reconnects when the connection drops.
 
+- On every connect, the provider uploads its whole document instead of a queue of missed edits. Yjs skips what the room already has, so edits made offline or after Stop session merge in, and a room the relay deleted fills up again.
 - Every message is one type byte followed by a payload. The type byte travels in the clear, so the relay can route the message. The payload is encrypted.
 - Messages leave in the order they were made, even though encryption is asynchronous.
 - Updates from the relay carry a `remote` origin, so the provider never sends them back.
