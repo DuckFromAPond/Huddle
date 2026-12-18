@@ -4,16 +4,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { IdentityForm } from "@/components/layout/identity-form";
 import { useIdentity } from "@/hooks/use-identity";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { safeColor } from "@/lib/identity";
+import { safeColor, initials } from "@/lib/identity";
 import { useState } from "react";
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return (
-    ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() ||
-    "?"
-  );
-}
 
 /** Your avatar in the topbar: opens a small panel to change the name and color others see. */
 export function IdentityMenu() {

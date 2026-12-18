@@ -36,7 +36,7 @@ Select **Share**, start a session, and send the link. Everyone edits the same bo
 
 ## Get started
 
-You need Node.js 20.9 or later.
+You need Node.js 22 or later.
 
 1. Start the web app:
 
@@ -65,23 +65,19 @@ The defaults in both example files work for local development, so you don't need
 | App             | File         | Variable                | Purpose                                                                    |
 | --------------- | ------------ | ----------------------- | -------------------------------------------------------------------------- |
 | `apps/web`      | `.env.local` | `NEXT_PUBLIC_RELAY_URL` | The relay's address. Defaults to `ws://localhost:8787` in development.     |
-| `apps/web`      | `.env.local` | `APP_ORIGIN`            | The app's origin. Requests to other hosts redirect here.                   |
 | `apps/realtime` | `.dev.vars`  | `ALLOWED_ORIGINS`       | A comma-separated list of origins that may connect. Matches are exact.     |
 
-Don't commit `.env.local` or `.dev.vars`.
+`wrangler.jsonc` holds the production `ALLOWED_ORIGINS`, and `.dev.vars` replaces it locally. Without `.dev.vars`, the relay refuses connections from localhost
 
 ## Deploy
 
-1. Deploy the relay from `apps/realtime`. Set `ALLOWED_ORIGINS` to your app's origin, for example `https://app.huddle.com`, in the `vars` block of `wrangler.jsonc`. Then run:
+1. Deploy the relay from `apps/realtime`. Set `ALLOWED_ORIGINS` in the vars block of `wrangler.jsonc` to your app's origin, for example https://huddle.example.com, then run:
 
    ```bash
    npx wrangler deploy
    ```
 
-2. Deploy `apps/web` to any Next.js host, with these variables set in the host's settings:
-
-   - `NEXT_PUBLIC_RELAY_URL`: the relay's `wss://` address. Set it before you build: the build bakes it into the client code, and the build fails without it.
-   - `APP_ORIGIN`: the app's origin, for example `https://app.huddle.com`.
+2. Deploy `apps/web` to any Next.js host. Set `NEXT_PUBLIC_RELAY_URL` to the relay's `wss://` address in the host's settings before you build. The build bakes it into the client code, and the app refuses a missing or `ws://` address in production.
 
 ## Your data
 
@@ -94,7 +90,7 @@ Projects live in your browser's storage, so clearing site data deletes them. To 
 3. Comments
 4. Custom columns: add, rename, and reorder
 5. Landing page
-6. Self-hosting
+6. Self-hosting without cloudflare
 
 ## Learn more
 
