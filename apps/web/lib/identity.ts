@@ -38,6 +38,23 @@ export function safeColor(color: unknown): string {
   return typeof color === "string" && HEX.test(color) ? color : "#547076";
 }
 
+// split by what seen as as one characters
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+const chars = (s: string) => Array.from(graphemes.segment(s), (g) => g.segment);
+
+/** Two characters: the first letter of the first two words, or the first two letters of one word. */
+export function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return "?";
+  }
+  if (words.length > 1) {
+    return (chars(words[0])[0] + chars(words.at(-1)!)[0]).toLocaleUpperCase();
+  }
+  const [first = "", second = ""] = chars(words[0]);
+  return first.toLocaleUpperCase() + second;
+}
+
 /** parsed JSON input and returns name and color */
 export function parseIdentity(raw: string | null): Author | null {
   if (!raw) return null;

@@ -11,6 +11,7 @@ import { usePresence } from "@/hooks/use-presence";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import type { Person } from "@/lib/sync/presence";
 import { Text } from "@/components/ui/typography";
+import { initials } from "@/lib/identity";
 import { cn } from "@/lib/utils";
 
 // max number of the face bubbles to show who's in room
@@ -23,21 +24,6 @@ const FACE = {
   exit: { opacity: 0, scale: 0.5 },
   transition: POP,
 };
-
-// split by what seen as as one characters
-const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-const chars = (s: string) => Array.from(graphemes.segment(s), (g) => g.segment);
-
-/** Two characters: the first letter of the first two words, or the first two letters of one word. */
-function initials(name: string) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "?";
-  if (words.length > 1) {
-    return (chars(words[0])[0] + chars(words[1])[0]).toLocaleUpperCase();
-  }
-  const [first = "", second = ""] = chars(words[0]);
-  return first.toLocaleUpperCase() + second;
-}
 
 /** A colored circle with the person's first letter. Decorative: names are given as text elsewhere. */
 export function Avatar({ person, className }: { person: Person; className?: string }) {
