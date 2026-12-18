@@ -26,6 +26,10 @@ Select **Share**, start a session, and send the link. Everyone edits the same bo
 - **Reset link** creates a new key, so old links stop working. Anyone still on the old link keeps editing apart from you until they open the new one.
 - The relay deletes a session's data about 15 minutes after everyone leaves. Nothing is lost: the next person to join uploads their copy.
 
+
+https://github.com/user-attachments/assets/725c974c-e1bd-4992-a5ee-4c531dc1e1a5
+
+
 ## Features
 
 - A kanban board with drag and drop, including by keyboard
