@@ -13,9 +13,25 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
 };
 
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+const description =
+  "Local-first kanban boards that work offline, with end-to-end encrypted sharing.";
+
 export const metadata: Metadata = {
-  title: "Huddle",
-  description: "Local-first kanban boards that work offline, with end-to-end encrypted sharing.",
+  metadataBase: new URL(siteUrl),
+  title: { default: "Huddle", template: "%s · Huddle" },
+  description,
+  openGraph: {
+    type: "website",
+    siteName: "Huddle",
+    title: "Huddle",
+    description,
+    url: "/",
+    images: [{ url: "/og.png", width: 1200, height: 600 }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
   other: { "text-scale": "scale" },
   icons: { icon: "/logo.svg", apple: "/apple-icon.png" },
 };
