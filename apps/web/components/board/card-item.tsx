@@ -41,7 +41,7 @@ export function CardItem({
       <Title
         as="h3"
         className={cn(
-          "line-clamp-3 text-sm break-words",
+          "line-clamp-3 pr-8 text-sm wrap-break-word pointer-coarse:pr-10",
           card.status === "done" && "text-muted-foreground",
         )}
       >
